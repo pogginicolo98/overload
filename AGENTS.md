@@ -276,10 +276,24 @@ that is a sign it should have been two PRs.
   for anything that disappears on another machine or account. Each entry carries
   the evidence that found it, and is deleted when the problem is gone. Never put a
   secret's value in the committed file.
-- **Report what you notice, don't quietly fix it.** A bug, a stale comment, a
-  duplicated pattern found while doing something else: describe it and say where.
-  Fixing it unasked buries it in an unrelated diff; staying silent loses it. For a
-  better pattern or standard, the steps are in § When a better standard turns up.
+- **Report what you notice, don't quietly fix it.** While working you will walk
+  past things the task did not ask about: a pre-existing bug — including in code
+  this change does not touch — an inefficiency worth optimizing, a stale comment, a
+  duplicated pattern, a missing test, anything that would be better done another
+  way. Say so when you find it, and neither fix it silently nor drop it:
+  - **What to report:** where it is, what is wrong, what it costs in practice, and
+    what fixing it would take. Enough for the developer to judge it without
+    reproducing your reasoning.
+  - **Then it is their call**, not yours: fix it now while the context is loaded,
+    turn it into its own issue, or park it. Fixing it unasked buries an unrelated
+    change in this diff, which is how a one-line fix becomes unreviewable; staying
+    silent loses the finding, because you are the only one who was looking there.
+  - **If the answer is "later" — or if the conversation simply moves past it —
+    write it into the backlog before moving on**, with the evidence that found it.
+    See *Keep the backlog* above. This is the step that actually gets skipped: a
+    finding raised in a chat message and not written down is gone with the session.
+  - For a better pattern or standard rather than a defect, the steps are in
+    § When a better standard turns up.
 - **Write down what you learn.** A constraint, a command that must be run a
   certain way, a trap that cost time: add it to the relevant `AGENTS.md` as part
   of the same task. Record the confusing symptom too, not just the fix.
