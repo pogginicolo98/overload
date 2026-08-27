@@ -1,1 +1,42 @@
-# overload
+# Overload
+
+A training suite for the gym. It tracks workouts — sessions, exercises, sets,
+load, reps, RIR — and runs the exercise and rest timers that belong next to that
+data. Built for its author and a small group of friends, each with their own
+account and their own set of enabled features. It is used mostly from a phone, so
+the web UI is mobile-first and native apps are planned on the same backend.
+
+> **Status: no code yet.** This repository currently holds the decisions that
+> shape the project. Working with an AI coding agent? Start from `AGENTS.md`.
+
+## Planned layout
+
+A single repository for every part of the product:
+
+| Path          | What                        | Stack              |
+| ------------- | --------------------------- | ------------------ |
+| `apps/server` | backend REST API            | Django + DRF       |
+| `apps/web`    | web UI, mobile-first        | React + TypeScript |
+| `apps/mobile` | Android / iOS app (planned) | undecided          |
+
+One backend serves all the clients through a versioned REST API. Nothing under
+`apps/` exists yet; each part arrives with its own setup instructions.
+
+## Documents
+
+| File                             | What                                                  |
+| -------------------------------- | ----------------------------------------------------- |
+| `AGENTS.md`                      | conventions and rules, for agents and humans alike    |
+| `docs/decisions.md`              | why the project is set up the way it is, append-only  |
+| `docs/backlog.md`                | known work parked for later, with the evidence for it |
+| `docs/backlog.local.template.md` | template for a personal, gitignored backlog           |
+
+## Contributing
+
+Work is tracked in GitHub Issues: branch from `master` as
+`<category>/<issue>-<slug>`, open a PR titled `#<issue> <issue title>`, then
+squash & merge. The full workflow and the naming conventions are in `AGENTS.md`.
+
+## License
+
+[MIT](LICENSE).

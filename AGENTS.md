@@ -1,0 +1,244 @@
+# Overload — agent guidelines
+
+Rules and conventions for this repository, written for AI coding agents (Claude
+Code, Codex, and others) and equally binding on a human contributor. `CLAUDE.md`
+imports this file rather than repeating it, so there is one source of truth.
+
+**There is no code in this repository yet.** What follows is the set of decisions
+taken so far and nothing more. The reasoning behind each one is in
+`docs/decisions.md`; read it before reopening a settled trade-off.
+
+## What this repo is
+
+Overload is a training suite for the gym. Its core is workout tracking —
+sessions, exercises, sets, load, reps, RIR — replacing the weekly Markdown notes
+its author kept in a note-taking app. The second piece is the exercise and rest
+timers that belong next to that data instead of in a separate app.
+
+It is used mostly from a phone, so the web UI is mobile-first and native apps are
+planned on the same backend. It is built for its author first, then for a small
+group of friends: each person gets their own account and their own set of enabled
+features, so a feature is expected to be a per-profile toggle rather than
+something everyone gets.
+
+Correctness and history matter more than breadth of features. The reason the
+product exists is being able to look back at what was actually done, and how it
+progressed.
+
+## Structure
+
+Everything that exists today:
+
+| Path                             | What                                                |
+| -------------------------------- | --------------------------------------------------- |
+| `AGENTS.md`, `CLAUDE.md`         | this file, and the three-line import of it          |
+| `README.md`                      | the human entry point                               |
+| `LICENSE`                        | MIT                                                 |
+| `docs/decisions.md`              | why the project is set up this way — append-only    |
+| `docs/backlog.md`                | project work parked for later, committed            |
+| `docs/backlog.local.template.md` | template for the personal backlog, which is ignored |
+| `.gitignore`, `.editorconfig`    | the two rules that apply before any code exists     |
+
+And the layout agreed for what gets built, so that the first thing written lands
+in the right place:
+
+| Path          | What                        | Stack              |
+| ------------- | --------------------------- | ------------------ |
+| `apps/server` | backend REST API            | Django + DRF       |
+| `apps/web`    | web UI, mobile-first        | React + TypeScript |
+| `apps/mobile` | Android / iOS app (planned) | undecided          |
+
+The names are deliberate: `server` is the one thing that serves, `web` and
+`mobile` are its clients — a folder called `frontend` would describe both and so
+distinguish neither. One repository holds all of them, for the reasons in
+`docs/decisions.md`.
+
+**Do not create a folder, a config file, or a placeholder for something that does
+not exist yet.** Each arrives with the first thing that needs it, and an empty
+scaffold is a claim about the project that nobody has made.
+
+## Adding to this repo
+
+- **A new app under `apps/`** brings its own `AGENTS.md` (commands, stack, layout,
+  conventions, how its tests run) and a `CLAUDE.md` importing it, plus a row in the
+  table above and in `README.md`. Language-level naming — Python and Django,
+  TypeScript and React — belongs in that file, next to the code it governs, not
+  here.
+- **A decision with a trade-off** gets an entry in `docs/decisions.md`, in the
+  same change that acts on it.
+- **Anything else** — CI, a PR template, agent permissions, a dependency policy,
+  ignore rules for a language — when the need is real and not before.
+
+## Code standards
+
+- **Readable and maintainable over optimized.** Prefer the straightforward,
+  well-named version. Optimize when there is a measured need, and when you do,
+  leave a short comment saying what was measured and why the clear version was not
+  enough — otherwise the next reader has to rediscover it, and usually rewrites it.
+- **Use the boring, established option.** Standards, patterns, tooling,
+  configuration, deployment: pick what the ecosystem already agrees on and what
+  the framework does idiomatically, over something clever or bespoke. This applies
+  to how things are configured and operated, not only to code. Where this project
+  deliberately departs from a common practice, the reason is in
+  `docs/decisions.md` — check there before assuming a departure is an oversight.
+- **Solve similar problems the same way.** Before adding a model, an endpoint, a
+  component, a test, find the closest existing example and mirror its structure,
+  naming and layering; reuse the function or the helper that exists instead of
+  writing a second one beside it. Three approaches to the same problem cost more
+  than the worst of the three, because now every reader has to learn all three.
+  Consistency outweighs personal preference — including yours.
+- **Don't add a dependency for something the stack already does.**
+
+### When a better standard turns up
+
+Practices move, and this project will outlive some of its own conventions. If you
+come across a pattern, a standard or an approach that is genuinely better than the
+one in use — for new code, or for code already written:
+
+1. **Say so, and don't silently apply it.** A new approach introduced quietly in
+   one place is the third way of doing the same thing (see above).
+2. Once it is agreed, **write it into the relevant `AGENTS.md`** so that it becomes
+   the standard for everything new, in the same change that first uses it.
+3. **Add a `docs/backlog.md` entry for the code that still does it the old way**,
+   with what the new approach is and where the old one is still in place. That
+   entry is what keeps a migration from stalling half-done, which is the state that
+   costs more than either convention alone.
+4. If the change reverses something in `docs/decisions.md`, add a new entry there
+   that supersedes it, rather than editing the old one.
+
+## Security
+
+Security is a priority in the design, not a pass at the end. It applies to what
+gets built as much as to how it is written.
+
+- **Threat-model before building** anything that touches authentication, another
+  person's data, file uploads or an external integration: who can reach it, what
+  they can reach that is not theirs, and what happens when input is hostile. The
+  product holds several people's private training data in one instance — the
+  question "can person A read person B's rows?" has to have an answer in the
+  design, not in a later fix.
+- **Authorization on every endpoint**, checked against the requesting user, never
+  inferred from the client having asked nicely. A missing check on one endpoint is
+  the whole boundary.
+- **Validate and sanitize at the boundary.** Query through the ORM or with
+  parameterized queries, never string-built SQL.
+- **Secrets live in the environment**, never in the repository, in a commit, in a
+  test, in a log line or in an error message. If one is ever committed, it is
+  compromised: rotate it, don't just remove the line.
+- **Do not log personal data.** Identifiers, not content.
+- **Keep dependencies current**, and treat an advisory as work, not noise.
+- Pick the safe default when unsure, and say what you were unsure about.
+
+## Tests
+
+**A change is not done until it is covered.** Whenever a feature is added or
+changed, the tests that prove the new behavior come with it, in the same change.
+
+- Check the coverage that exists rather than assuming it: a function with two
+  tests about its error handling and none about its result is a gap, not coverage.
+- Test the behavior, not the implementation: a test that has to change every time
+  the code is refactored is testing the wrong thing.
+- Where a test genuinely does not make sense or is not possible — a thin wrapper, a
+  third-party integration that cannot be exercised — **say so explicitly and why**,
+  in the PR body. That is a decision, and it is fine; what is not fine is silence
+  that reads as coverage.
+- Each app's `AGENTS.md` documents its runner and the exact commands, and new tests
+  match the structure and naming of the ones already there.
+
+## Naming conventions
+
+**The context supplies the namespace.** Inside the repository the path already
+says which product this is, so names are generic: `apps/server`, never
+`apps/overload-server`, which stutters. A name that *leaves* the repository and
+lands in a shared namespace takes the `overload` prefix, because there it has to
+be unique.
+
+| Where                                | Convention                                                                       | Example                                         |
+| ------------------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Repository, directories, paths       | lowercase `kebab-case`                                                           | `overload`, `apps/web`, `docs/`                 |
+| App folders                          | generic, no product prefix                                                       | `server`, `web`, `mobile`                       |
+| Names outside the repo               | `overload`-prefixed                                                              | image `overload-server`, database `overload`    |
+| Python import package of the backend | `overload`                                                                       | `overload.settings`                             |
+| Root metadata files                  | UPPERCASE                                                                        | `README.md`, `LICENSE`, `AGENTS.md`             |
+| Documents                            | `kebab-case.md`                                                                  | `docs/backlog.md`                               |
+| Environment variables                | `UPPER_SNAKE_CASE`; standard names stay standard, product-specific ones prefixed | `DATABASE_URL`, `OVERLOAD_DEFAULT_REST_SECONDS` |
+| Branches                             | `<category>/<issue>-<slug>`, see § Git                                           | `feature/42-rir-tracking`                       |
+
+`Overload` with a capital O belongs to prose only — README headings, UI copy, the
+GitHub description. It is never part of an identifier, a path, or a filename.
+
+## The API contract
+
+One backend serves every client: the web UI first, the mobile apps later. That
+makes the REST API a published contract rather than an internal detail, from the
+first endpoint.
+
+- **`snake_case` on the wire.** JSON keys match the Python field names and the
+  database columns — one name per concept, from the database through to the
+  client. Clients consume the keys as they are and do not camelize them.
+- **Paths are `kebab-case`, plural, and versioned:** `/api/v1/workout-sessions/`.
+- A breaking change to an endpoint is a breaking change to every client, including
+  the mobile app someone has not updated in three months. Add a field or a
+  version; never repurpose an existing one.
+
+## Git
+
+The default branch is `master`. Work is tracked in GitHub Issues.
+
+1. Branch from `master`: `<category>/<issue-number>-<short-slug>`, where category
+   is `bug`, `feature`, or `improvement` — e.g. `feature/42-rir-tracking`.
+2. Open a PR titled `#<issue> <issue title>`, with `Closes #<issue>` in the body.
+3. Self-review, then **squash & merge** and delete the branch.
+
+Squashing means the history on `master` is one commit per issue, and the PR title
+is the message that survives — so write it as a sentence describing the change,
+not as a summary of the diff. The commits inside the branch are not wasted work
+for being squashed away: they are what makes the change reviewable and what lets a
+mistake be dropped before the merge, and § Rules for agents says how to write
+them. If a branch ever contains two changes that both deserve to be found later,
+that is a sign it should have been two PRs.
+
+## Rules for agents
+
+- **Ask instead of inventing.** This repository is mostly decisions, and a
+  plausible guess written into a file becomes a decision nobody took. Where
+  something is undecided, say so; if it is blocking, ask.
+- **Keep the backlog, without being asked.** The moment something is parked —
+  "later", "ignore it for now", a finding the conversation moved past — write it
+  into the backlog before moving on, not into a chat message that ends with the
+  session. `docs/backlog.md` for anything about the project; `docs/backlog.local.md`
+  for anything that disappears on another machine or account. Each entry carries
+  the evidence that found it, and is deleted when the problem is gone. Never put a
+  secret's value in the committed file.
+- **Report what you notice, don't quietly fix it.** A bug, a stale comment, a
+  duplicated pattern found while doing something else: describe it and say where.
+  Fixing it unasked buries it in an unrelated diff; staying silent loses it. For a
+  better pattern or standard, the steps are in § When a better standard turns up.
+- **Write down what you learn.** A constraint, a command that must be run a
+  certain way, a trap that cost time: add it to the relevant `AGENTS.md` as part
+  of the same task. Record the confusing symptom too, not just the fix.
+- **Commit your own work; never push.** Commit the change once it is done, without
+  waiting to be asked. `git push` is the developer's alone — never run it unless
+  they ask for it in so many words. Do not add yourself as a co-author.
+- **Commits have to be worth reading.** The history is how a change gets
+  understood, found and reverted a year from now, so:
+  - **One concern per commit.** A fix travels with the tests that prove it;
+    tooling, documentation and an unrelated fix each get their own. A commit that
+    can only be described with "and" is two commits.
+  - **A subject that says what changed and, when it is not obvious, why** —
+    imperative, no trailing full stop. "Fix RIR validation rejecting zero", not
+    "fixes" or "update models.py". Use the body for the reasoning that will not
+    fit.
+  - **Never a commit that does not work.** No broken intermediate state that a
+    later commit repairs.
+  - Commit on the branch for the work. Nothing goes straight onto `master` except
+    the repository's own setup.
+- **Prose wraps at about 80 columns.** Markdown here — this file, the documents,
+  a PR body — is written to wrap so that a diff shows the sentence that changed
+  instead of a whole reflowed paragraph. Don't count characters, and don't reflow
+  a file you are not otherwise editing. Tables are exempt.
+- **English in the repository**, with one exception: `docs/backlog.md` and
+  `docs/backlog.local.md` are written in Italian. Those two are read by their
+  author; everything else — code, comments, commits, issues, documents — is read
+  alongside code that is in English. User-facing copy follows the app's own
+  language rules, decided when the UI exists.

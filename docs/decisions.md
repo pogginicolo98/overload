@@ -1,0 +1,143 @@
+# Decisions
+
+Why this project is set up the way it is. One entry per decision that has a
+trade-off someone will question later — not a log of every choice.
+
+- **Append-only.** An entry is not rewritten. When a decision changes, add a new
+  entry that supersedes it and leave a line on the old one pointing forward: the
+  record of a decision that was later reversed is worth more than a tidy file.
+- Entries are numbered `D<n>` and referred to by number.
+- Conventions that follow from a decision live in `AGENTS.md`, so that they are
+  read where they apply. This file holds the reasoning.
+
+---
+
+## D1 — One repository for backend, web and mobile
+
+*2026-08-27*
+
+**Decision.** A single repository, `overload`, holding the Django backend, the
+React web UI, and later the mobile apps, under `apps/`.
+
+**Why.** Every client consumes the same REST API, so an endpoint change and its
+consumers belong in one commit; split across repositories the same edit becomes
+two coordinated pull requests and a version bump. The web UI will generate its
+types from the backend's OpenAPI spec, and spec and consumer in one repository
+cannot drift apart unnoticed. There is one developer, so the reason polyrepo
+exists — independent teams on independent release cycles — does not apply, and
+will not apply when the users are a handful of friends. An AI agent also works
+better with the whole system in view, since most tasks here cross the API
+boundary.
+
+**Consequences.** CI, when it exists, must be scoped per app so that a change to
+one does not run everything. The repository will hold several toolchains, each
+with its own lock file and its own `AGENTS.md`.
+
+**Escape hatch.** `git subtree split` extracts a component with its history
+intact if it ever needs its own repository. Merging two repositories that grew
+apart is the expensive direction, which is why starting joined is the reversible
+choice.
+
+## D2 — `server`, `web`, `mobile`: generic inside, prefixed outside
+
+*2026-08-27*
+
+**Decision.** Folders under `apps/` carry no product prefix — `apps/server`, not
+`apps/overload-server`. Names that leave the repository do carry it: the Docker
+image is `overload-server`, the database is `overload`. The backend is `server`
+and the browser client is `web`.
+
+**Why.** Inside the repository the path already says which product this is, so a
+prefix only stutters, the way `overload.overload_utils` would. Outside, the name
+lands in a shared namespace and has to be unique. `server` rather than `api`
+because that component will also carry the Django admin and, if one appears, a
+worker. `web` rather than `frontend` because `mobile` is a frontend too: a name
+that describes both distinguishes neither.
+
+**Consequences.** Two naming rules instead of one, and the boundary between them
+has to be stated — it is, in `AGENTS.md` § Naming conventions.
+
+## D3 — `snake_case` JSON on the wire
+
+*2026-08-27*
+
+**Decision.** JSON keys are `snake_case`, matching the Django field names and the
+database columns. Clients consume them as they arrive; the generated TypeScript
+types carry `snake_case` properties. The usual alternative — camelizing the API,
+one line of DRF configuration — is rejected.
+
+**Why.** One name per concept, from the database column through the serializer,
+the OpenAPI spec, the generated type and the React component: grepping
+`target_rir` finds every place it appears in the system. A field name in a
+backend log, in a validation error and in the browser's Network tab is the same
+string, which is exactly what makes a serializer error cheap to trace. And there
+is no transformation layer to debug, nor a key that camelizes ambiguously
+(`rir_1` → `rir1`? `rir_1`?).
+
+**Consequences.** The cost is paid in the client: `session.target_rir` inside
+otherwise `camelCase` TypeScript. The rule that keeps this coherent rather than
+sloppy is that the API type *is* the boundary — data crossing it keeps the
+server's spelling, and anything the UI invents for itself is `camelCase`.
+Reversing this once mobile clients are in the field would break every client at
+once, so it would need a new API version.
+
+## D4 — MIT license
+
+*2026-08-27*
+
+**Decision.** MIT, with the repository private for now and public later.
+
+**Why.** The intent is that the project can be read, reused and forked freely
+once it is worth publishing. MIT is the shortest license that says so, and the
+one contributors need no explanation for.
+
+**Consequences.** Someone can host a closed fork of Overload without publishing
+their changes. AGPL-3.0 is the license that prevents exactly that for a hosted
+service; it was not chosen because discouraging reuse costs more here than a
+hypothetical closed fork. Relicensing later is possible while the author is the
+only copyright holder, and gets harder with each outside contribution.
+
+## D5 — `master`, and an issue-driven workflow
+
+*2026-08-27*
+
+**Decision.** The default branch stays `master` as GitHub created it. Work is
+tracked in GitHub Issues; branches are `<category>/<issue>-<slug>` with category
+`bug`, `feature` or `improvement`; PRs are titled `#<issue> <issue title>` and
+squash-merged. Conventional Commits were considered and not adopted.
+
+**Why.** Anchoring every branch and PR to an issue puts the context in the issue,
+where it can hold screenshots and a conversation, instead of compressing it into a
+commit subject. With squash & merge the PR title becomes the commit message, so
+the history stays readable without a second convention on top. Conventional
+Commits earn their keep when a CHANGELOG and version bumps are generated from the
+history; there are no releases yet, and the rule can be layered on later without
+rewriting anything.
+
+**Consequences.** No machine-readable history, so a CHANGELOG is written by hand
+if one is ever needed. `master` rather than `main` diverges from the current
+default of most tooling; nothing here depends on the name, and renaming it costs
+more once branches and CI exist than it saves.
+
+## D6 — Nothing is scaffolded before it is needed
+
+*2026-08-27*
+
+**Decision.** The repository contains only what is in use today. No empty
+directories, no CI for apps that do not exist, no configuration files kept "for
+later". This replaced a first attempt that imported a full project scaffold —
+`AGENTS.md` files for three apps, CI workflows, a PR template, agent permissions —
+from a starter kit built for a different project.
+
+**Why.** A scaffold carried over from elsewhere describes that project, not this
+one: it arrived with commands nobody runs, dependency policies for tools nobody
+installed, and backlog chapters about infrastructure nobody has. An agent reads
+those files as fact and acts on them, which makes a plausible-looking scaffold
+more expensive than an empty repository. The same holds for a placeholder written
+here: an `AGENTS.md` describing an app that does not exist is a claim nobody has
+made.
+
+**Consequences.** Each new part of the project has to bring its own setup — its
+`AGENTS.md`, its ignore rules, its CI step — at the moment it is created, rather
+than finding them ready. That is the intended trade: setup written when its shape
+is known instead of guessed.

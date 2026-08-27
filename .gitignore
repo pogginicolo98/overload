@@ -1,0 +1,20 @@
+# Environment and secrets — the one thing that must never be committed
+.env
+.env.*
+!.env.example
+
+# Personal backlog — one per developer, never shared
+# (see docs/backlog.local.template.md)
+docs/backlog.local.md
+
+# Per-developer agent settings
+.claude/settings.local.json
+
+# Editors and OS
+.idea/
+.vscode/
+*.code-workspace
+.DS_Store
+Thumbs.db
+
+# Python, Node and mobile ignores are added with the app that needs them.
