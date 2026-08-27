@@ -69,6 +69,39 @@ scaffold is a claim about the project that nobody has made.
 - **Anything else** — CI, a PR template, agent permissions, a dependency policy,
   ignore rules for a language — when the need is real and not before.
 
+## Working on a change
+
+The order matters, and the last steps are the ones that get skipped:
+
+1. **Understand the problem before solving it.** Read the code that already does
+   something similar, look for the constraint that is not in the request, and say
+   what you found. A request that turns out to be two requests is worth splitting
+   here, not halfway through.
+2. **Decide the approach and say what it is**, including what you are deliberately
+   not doing. Where two approaches are both defensible, name the trade-off instead
+   of picking one silently.
+3. **Implement it**, following § Code standards — the closest existing pattern
+   first.
+4. **Review your own work as if someone else had written it.** Re-read the diff
+   before going near the tests: this is where an obvious mistake is still cheap.
+5. **Design the tests before writing them.** The success cases, the error cases and
+   the boundaries: empty input, a value at the limit, a user who is not allowed,
+   the thing that happens twice. A suite that proves only the happy path proves
+   very little.
+6. **Write the tests, then review those too.** For each one, ask whether it
+   actually fails when the behavior it names breaks. A test that passes against
+   broken code is worse than no test, because it is trusted.
+7. **Run the whole suite, not just the new tests.** Catching regressions is the
+   point of having one.
+8. **If anything fails — a test, a lint, a regression — go back to the step that
+   was wrong and repeat from there.** The work is not done while the suite is red,
+   and a test bent until it passes is not a test.
+9. **Commit** (§ Rules for agents), then report what changed, how it was verified,
+   and anything noticed along the way and left out.
+
+Steps 1 and 2 scale with the change: a one-line fix does not need a written plan,
+but it does need the reason it is the right line.
+
 ## Code standards
 
 - **Readable and maintainable over optimized.** Prefer the straightforward,
@@ -87,6 +120,14 @@ scaffold is a claim about the project that nobody has made.
   writing a second one beside it. Three approaches to the same problem cost more
   than the worst of the three, because now every reader has to learn all three.
   Consistency outweighs personal preference — including yours.
+- **Comment so that the code can be read, and no more than that.** A comment
+  earns its place when it says what the code cannot: why this approach and not the
+  obvious one, a constraint coming from outside the file, a trap someone already
+  fell into, the shape of a piece of data that isn't self-evident. Public functions
+  and non-obvious flows get a short docstring. Skip the comments that restate the
+  line — they go stale and then they actively mislead. And when a comment is needed
+  to explain *what* is happening, check first whether a better name removes the
+  need for it.
 - **Don't add a dependency for something the stack already does.**
 
 ### When a better standard turns up
@@ -200,6 +241,13 @@ that is a sign it should have been two PRs.
 
 ## Rules for agents
 
+- **Keep this file current yourself.** When the developer states a new rule, a
+  convention or a preference in conversation, write it into the right `AGENTS.md`
+  in the same session, unprompted — this file for anything spanning apps, the
+  app-level one otherwise. A rule that stays in a chat window is gone when the
+  session ends. When a rule *changes*, edit the one that is there instead of adding
+  a second one that contradicts it, and if it reverses a decision, record that in
+  `docs/decisions.md`.
 - **Ask instead of inventing.** This repository is mostly decisions, and a
   plausible guess written into a file becomes a decision nobody took. Where
   something is undecided, say so; if it is blocking, ask.
