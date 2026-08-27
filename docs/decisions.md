@@ -193,10 +193,9 @@ for, and would be adopted by accident — through a library, not a decision.
 - **Sign-in:** no Google Sign-In. Invitation plus password, which the decision on
   how users are created already settles.
 - **Distribution:** the Play Store cannot install anything on a device with no
-  Google account, so it is useless for the primary user. The Android app ships as
-  a self-signed build attached to a GitHub Release, installed and updated with
-  Obtainium; Accrescent and F-Droid are the options if a store is ever wanted for
-  other people.
+  Google account, so it is useless for the primary user. *(Superseded in part by
+  D9: distribution goes through a self-hosted F-Droid repository rather than
+  Obtainium.)*
 - **Library review becomes part of choosing one:** for every mobile dependency,
   check what it transitively requires from Google Play before adopting it. The
   usual carriers are the map wrappers, the Firebase modules and anything doing
@@ -204,4 +203,49 @@ for, and would be adopted by accident — through a library, not a decision.
 - The web client is unaffected: a PWA has no Play services dependency at all. Web
   Push, if used, goes through Google's infrastructure on Chrome but through
   Mozilla's on Firefox.
+
+## D9 — The Android app is distributed through a self-hosted F-Droid repository
+
+*2026-08-27*
+
+Supersedes the distribution consequence of D8.
+
+**Decision.** The Android app is published to an F-Droid repository we host
+ourselves — a static directory of APKs plus a signed index, generated with
+`fdroidserver` and served over HTTPS from the same host as the application, under
+`/fdroid/`. It is added to the F-Droid client by a URL carrying the repository
+certificate fingerprint.
+
+**Why.** F-Droid is already installed on the primary user's phone, so the app
+arrives in a store they already use, with an icon, a description, a changelog and
+ordinary update notifications, instead of requiring a second tool alongside it.
+Obtainium, the earlier answer, needs no index to maintain but is one more app to
+install for a single purpose. Aurora Store, also in use on that device, is a Google
+Play client and can only install what Play carries, so it is not a channel for a
+self-signed build. Submitting to the official F-Droid repository is a different
+thing entirely — reproducible builds from source and a review process, aimed at a
+wide audience — and is not worth it for an app used by a handful of people, at
+least while the project is private.
+
+**Consequences.**
+
+- **Two signing keys, with very different failure modes.** The *APK* key is what
+  Android checks on every update: losing it means nobody can update, only
+  uninstall and reinstall, losing local data. The *repository* key signs the index:
+  losing it only forces everyone to re-add the repository under a new fingerprint.
+  Both live in CI secrets and in an offline backup; the APK key is the most
+  valuable secret in the project, worth more than the server, which is
+  reproducible.
+- **The fingerprint is part of the repository URL.** Without it a
+  man-in-the-middle could substitute the index, so the URL is always distributed
+  with it — a QR code being the practical way to hand it to someone else.
+- **Releasing becomes a CI job:** build the APK, sign it, regenerate the index,
+  publish the directory. The official `fdroidserver` Docker image does the last two
+  steps.
+- Hosting the index on GitHub Pages was rejected while the repository is private,
+  since Pages on private repositories requires a paid plan and would mean a second,
+  public repository just for the index. The application host already serves HTTPS.
+- The same repository can carry other personal apps later, and a nightly channel
+  can coexist with the stable one either as a second repository or through an
+  application ID suffix, so both builds can sit on one phone.
 
