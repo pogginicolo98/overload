@@ -141,3 +141,28 @@ made.
 `AGENTS.md`, its ignore rules, its CI step — at the moment it is created, rather
 than finding them ready. That is the intended trade: setup written when its shape
 is known instead of guessed.
+
+## D7 — Italian and English in the clients, from the first screen
+
+*2026-08-27*
+
+**Decision.** The web UI and the mobile apps support Italian and English from the
+start, with every user-facing string going through a translation layer and English
+as the source language. The repository itself stays entirely in English, both
+backlogs included; the conversation between the developer and an agent is in
+Italian.
+
+**Why.** The users are Italian, and the project is meant to be published as open
+source, so it needs to be readable and contributable by people who are not. Doing
+this from the first screen costs a translation function around each string;
+retrofitting it costs a pass over every component ever written, and in practice it
+never fully happens — the strings that are missed are the ones nobody looks at.
+English as the source language keeps the repository consistent with itself, and
+makes the code readable by anyone who might contribute.
+
+**Consequences.** Two catalogs to keep in sync from day one, and a small tax on
+writing any UI. Dates, numbers, weights and durations have to be formatted through
+the locale rather than assembled, which a training log makes unavoidable anyway.
+The API stays out of it: it returns data and machine-readable error codes, never
+sentences meant for a user — which is also what keeps a mobile client from
+depending on the wording of a server message.

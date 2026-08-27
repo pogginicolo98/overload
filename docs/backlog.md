@@ -1,63 +1,63 @@
-# Backlog di progetto — lavori rinviati
+# Project backlog — work parked for later
 
-Problemi del **progetto** individuati durante il lavoro e consapevolmente
-rinviati. Non è una lista di idee: ogni voce è un problema osservato, con
-l'evidenza che lo ha mostrato.
+Problems found in the **project** while working on something else, and
+deliberately postponed. This is not a list of ideas: every entry is a problem that
+was observed, with the evidence that showed it.
 
-L'evidenza è la parte che conta. Quasi tutte queste cose si trovano una volta,
-dentro un'analisi che non è ripetibile a costo zero, e riscoprirle costa più che
-scriverle.
+The evidence is the part that matters. Most of these are found once, inside an
+analysis that is not free to repeat, and rediscovering one costs more than writing
+it down did.
 
-Stato al **27 agosto 2026**: nessuna voce. Il repository non ha ancora codice.
+Status on **2026-08-27**: no entries. The repository has no code yet.
 
-## Come funziona
+## How it works
 
-Due file, perché non tutto quello che rallenta una persona è un problema del
-progetto:
+Two files, because not everything that slows a person down is a problem with the
+project:
 
-| File                  | Cosa contiene                                                     | Nel repo            |
-| --------------------- | ----------------------------------------------------------------- | ------------------- |
-| `backlog.md` (questo) | problemi di codice, dati, infrastruttura: valgono per chiunque    | **committato**      |
-| `backlog.local.md`    | problemi della propria macchina, del proprio account, di sessione | **ignorato da git** |
+| File                | What it holds                                                 | In the repo    |
+| ------------------- | ------------------------------------------------------------- | -------------- |
+| `backlog.md` (this) | problems in the code, the data, the infrastructure — anyone's | **committed**  |
+| `backlog.local.md`  | problems with one machine, one account, one session           | **gitignored** |
 
-**Il criterio è uno solo: se il problema sparisce cambiando computer o account, è
-personale.** Uno strumento che non funziona sulla propria distribuzione, un file
-temporaneo da cancellare, una credenziale scaduta: personali. Un test che non
-esiste, una migrazione incompleta, un segreto sbagliato in produzione: di
-progetto. Nel dubbio: un collega, leggendo la voce, ci troverebbe qualcosa da
-fare?
+**There is one test: if the problem disappears on another computer or another
+account, it is personal.** A tool that does not work on this distribution, a temp
+file to clean up, an expired credential: personal. A missing test, an incomplete
+migration, a wrong secret in production: the project's. When in doubt, ask whether
+a colleague reading the entry would find something to do in it.
 
-Per crearsi il proprio: `cp docs/backlog.local.template.md docs/backlog.local.md`.
-È in `.gitignore`, quindi resta sulla propria macchina.
+To create your own: `cp docs/backlog.local.template.md docs/backlog.local.md`.
+It is in `.gitignore`, so it stays on your machine.
 
-## Regole
+## Rules
 
-- **Niente valori sensibili.** Questo file è committato: nessuna credenziale,
-  stringa di connessione, token o percorso a un file che le contiene. I *nomi*
-  delle risorse servono a ritrovarle e vanno bene; i loro *valori* mai. Se una
-  voce non si può scrivere senza, va in `backlog.local.md`.
-- **Ogni voce porta la sua evidenza:** cosa è stato osservato, dove, con quale
-  comando o misura. Una voce che dice solo «da migliorare» non vale il posto che
-  occupa.
-- **Una voce si cancella quando il problema non esiste più**, non quando è stato
-  aggirato una volta. Se diventa una issue, la voce resta con il numero accanto
-  finché la issue non è chiusa.
-- Prima di segnalare qualcosa come nuovo, si controlla qui: la stessa cosa non va
-  aperta due volte sotto due descrizioni diverse.
-- I capitoli si aggiungono quando servono a ordinare le voci, non prima.
+- **No sensitive values.** This file is committed: no credentials, connection
+  strings, tokens, or paths to a file that holds them. The *names* of resources and
+  secrets are what makes an entry findable and are welcome; their *values* never
+  are. If an entry cannot be written without one, it belongs in `backlog.local.md`.
+- **Every entry carries its evidence:** what was observed, where, with which
+  command or measurement. An entry that only says "should be improved" is not worth
+  the space it takes.
+- **An entry is deleted when the problem is gone**, not when it was worked around
+  once. If it becomes an issue, the entry stays with the number next to it until
+  that issue closes.
+- **Check here before reporting something as newly found**, so the same problem is
+  not raised twice under two descriptions.
+- Chapters get added when there are enough entries to need ordering, not before.
 
-## Modello di una voce
+## What an entry looks like
 
 ```markdown
-### Titolo breve e concreto
+### A short, concrete title
 
-Cosa è stato osservato, dove, e con quale comando o misura. Numeri quando ci
-sono: «2.414 messaggi scartati, il 90,5% di ogni run», non «molti messaggi».
+What was observed, where, and with which command or measurement. Numbers where
+there are any: "2,414 messages dropped with no retry, 90.5% of every run", not
+"a lot of messages".
 
-**Come si è visto:** il comando o la query, per intero.
+**How it was seen:** the command or the query, in full.
 
-**Cosa costa:** l'effetto pratico oggi, non l'ipotesi peggiore.
+**What it costs:** the practical effect today, not the worst-case hypothesis.
 
-**Cosa servirebbe:** l'intervento, se è già chiaro. Se non lo è, si scrive che
-non lo è — è comunque un'informazione.
+**What it would take:** the fix, if it is already clear. If it is not, say so —
+that is information too.
 ```

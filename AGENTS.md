@@ -222,6 +222,24 @@ first endpoint.
   the mobile app someone has not updated in three months. Add a field or a
   version; never repurpose an existing one.
 
+## Localization
+
+**The clients ship in Italian and English from the first screen**, and the list
+grows from there. This is a product requirement, not a later refinement:
+retrofitting i18n means touching every component written without it.
+
+- **No user-facing string is hardcoded.** Every one of them goes through the
+  translation layer, from the first component onwards.
+- **Source strings are written in English**, like the rest of the repository, with
+  Italian as a translation catalog. A key is never a sentence in Italian.
+- Dates, numbers, weights and durations are formatted through the locale, not
+  assembled by hand. A training log is full of them.
+- What the API returns is data, not copy: it sends identifiers and values, and the
+  client decides the words. Error responses carry a stable machine-readable code
+  the client can translate — not a sentence for the user.
+- The exact library, the catalog layout and the key naming go in the client's own
+  `AGENTS.md`, when that client exists.
+
 ## Git
 
 The default branch is `master`. Work is tracked in GitHub Issues.
@@ -285,8 +303,9 @@ that is a sign it should have been two PRs.
   a PR body — is written to wrap so that a diff shows the sentence that changed
   instead of a whole reflowed paragraph. Don't count characters, and don't reflow
   a file you are not otherwise editing. Tables are exempt.
-- **English in the repository**, with one exception: `docs/backlog.md` and
-  `docs/backlog.local.md` are written in Italian. Those two are read by their
-  author; everything else — code, comments, commits, issues, documents — is read
-  alongside code that is in English. User-facing copy follows the app's own
-  language rules, decided when the UI exists.
+- **The repository is in English, the conversation is in Italian.** Everything
+  that lands in the repository is written in English, without exception: file and
+  directory names, identifiers, comments, docstrings, commit messages, issue and PR
+  titles and bodies, documents, this file, and both backlogs. The conversation with
+  the developer is in Italian. The one thing that is neither is copy shown to a
+  user, which goes through the translation layer — see § Localization.
