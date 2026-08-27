@@ -166,3 +166,42 @@ the locale rather than assembled, which a training log makes unavoidable anyway.
 The API stays out of it: it returns data and machine-readable error codes, never
 sentences meant for a user — which is also what keeps a mobile client from
 depending on the wording of a server message.
+
+## D8 — No dependency on Google Play services
+
+*2026-08-27*
+
+**Decision.** No part of Overload depends on Google Play services, on any Google
+SDK, or on device attestation. This binds the future Android app, and it is a
+constraint on library choice rather than a preference.
+
+**Why.** The primary user's phone runs GrapheneOS with sandboxed Play services and
+no Google account signed in. Apps that call the Play Integrity API fail there,
+because that API asks whether the OS is *certified by Google* rather than whether
+the device is intact — the native, hardware-backed Key Attestation answers the
+stronger question without Google in the path. Overload has no reason to ask either
+question: an account is protected by authentication, not by the client's operating
+system. A Play services dependency would exclude the person the product is built
+for, and would be adopted by accident — through a library, not a decision.
+
+**Consequences.**
+
+- **Notifications:** the rest timer uses *local* notifications and a foreground
+  service, which are platform APIs. If server-initiated push is ever needed,
+  UnifiedPush (self-hostable, e.g. ntfy) rather than FCM. Firebase, in any of its
+  products, is out — including Crashlytics, for which Sentry is the replacement.
+- **Sign-in:** no Google Sign-In. Invitation plus password, which the decision on
+  how users are created already settles.
+- **Distribution:** the Play Store cannot install anything on a device with no
+  Google account, so it is useless for the primary user. The Android app ships as
+  a self-signed build attached to a GitHub Release, installed and updated with
+  Obtainium; Accrescent and F-Droid are the options if a store is ever wanted for
+  other people.
+- **Library review becomes part of choosing one:** for every mobile dependency,
+  check what it transitively requires from Google Play before adopting it. The
+  usual carriers are the map wrappers, the Firebase modules and anything doing
+  Google Sign-In.
+- The web client is unaffected: a PWA has no Play services dependency at all. Web
+  Push, if used, goes through Google's infrastructure on Chrome but through
+  Mozilla's on Firefox.
+
