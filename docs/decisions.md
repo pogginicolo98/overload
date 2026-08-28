@@ -456,3 +456,62 @@ to happen outside a request.
   would also have given: if one is ever needed, the Dockerfiles carry over
   unchanged.
 
+## D18 — Session cookies for the web, per-device tokens for the native client
+
+*2026-08-27*
+
+**Decision.** Each client gets the credential that is safest for it, rather than
+one scheme stretched across both.
+
+- **The web client authenticates with a Django session cookie**: `HttpOnly`,
+  `Secure`, `SameSite=Lax`, long-lived and refreshed on use, with CSRF protection
+  on unsafe methods.
+- **The native client will authenticate with an opaque per-device token**, stored
+  hashed on the server, held in the platform's secure storage, and sent in an
+  `Authorization` header. It is revocable one device at a time.
+
+The backend defines both; a client never invents its own. Authorization is
+identical either way and never depends on which credential arrived.
+
+**Why not one scheme for both.** Because either single answer means giving one of
+the two clients the weaker option. A cookie is the stronger credential in a
+browser and the awkward one in a native app; a token is the natural fit in a native
+app and, in a browser, a credential that JavaScript can read.
+
+**Why a cookie in the browser.** `HttpOnly` means script cannot read it, so a
+cross-site scripting flaw cannot exfiltrate the credential. This is worth being
+precise about, because `HttpOnly` is often oversold: an XSS can still *act* as the
+user from the compromised page. What it cannot do is carry the credential away and
+keep using it from elsewhere, later. That is the difference between an attacker who
+acts during a compromise and one who keeps the keys to the account — and this
+instance holds several people's private training data. Django's session machinery
+also already exists in the project, since the admin uses it.
+
+**Why a token in the native app.** Cookie jars across app restarts are not uniform
+across platforms, CSRF in a native client is an awkward fit, and the platform's own
+secure storage — Keystore, Keychain — is designed for exactly this. Per-device
+tokens also make "sign this phone out" a single row to delete.
+
+**Token authentication is designed for now and enabled when its client exists.**
+Not because of the work involved, which is small, but because an authentication
+route with no consumer is reachable surface that nobody is watching (see
+`AGENTS.md` § Security). Adding it stays additive by design: authorization logic
+never inspects the credential type, the two login endpoints are separate, and CSRF
+enforcement belongs to the session authentication class alone.
+
+**Consequences.**
+
+- **The web client and the API share an origin.** The reverse proxy serves the
+  application and `/api/` from the same host. This is what keeps cookies simple; if
+  the frontend ever moves to a different origin — a CDN, a separate static host —
+  cross-site cookie rules and CORS make this decision worth reopening, and a rework
+  of authentication is an accepted outcome rather than something to hedge against
+  now.
+- **The session lifetime is long** — of the order of a year, refreshed on each
+  request. The default of two weeks suits a website, not an application opened when
+  someone goes to the gym, and D14 rules out any credential that needs a network
+  round trip to stay valid.
+- The client reads the `csrftoken` cookie and returns it in `X-CSRFToken` on
+  writes, including the writes replayed from the offline queue by the service
+  worker.
+
