@@ -1271,3 +1271,27 @@ a separate act from the decision to merge.
   `.env` as everything else.
 - Only the server image goes through this. The web client is a static build served
   by Caddy, and it travels as build artifacts rather than as a container.
+## D37 — Development runs the database in Docker and the application on the host
+
+*2026-08-27*
+
+**Decision.** `docker compose up -d db` gives PostgreSQL; the application runs with
+`uv run manage.py runserver` on the machine. Running everything in containers during
+development was the alternative.
+
+**Why.** The feedback loop is the thing being optimized: a breakpoint that just
+works, an instant reload, and adding a dependency without rebuilding an image. The
+parity argument for containerizing development is weaker than it looks here, because
+the image is built and exercised by CI on every push (D36) — so it cannot quietly rot
+while nobody looks at it, which is the failure that argument is really about.
+
+**Consequences.**
+
+- The database is the same engine and the same major version as production, which is
+  the part of parity that matters for D16 and D22: constraints, transactions and
+  timezone behavior are exercised for real.
+- Anything that differs between the host and the image — a system library, a locale,
+  a Python patch version — is caught by CI rather than by a developer, so CI runs the
+  suite against the pinned Python of the image.
+- `compose.yaml` therefore describes development, and the production stack lives in
+  its own file. Two files that say what they are beats one with conditionals in it.
