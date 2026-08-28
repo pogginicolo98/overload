@@ -857,3 +857,30 @@ reason — as § Code standards requires.
 tested against every load mode, and is the only thing allowed to know how a load
 becomes a number. A chart that needs a new aggregate gets a new named endpoint, not
 a query parameter that widens an existing one into a general engine.
+
+## D26 — The OpenAPI document is generated and guarded by CI
+
+*2026-08-27*
+
+**Decision.** The schema is generated from the code with `drf-spectacular` and the
+result is committed to `specs/api-v1.yml`. CI regenerates it and fails if it
+differs from the committed file.
+
+**Why commit a generated artifact**, which is usually a smell: because it is the
+contract the clients generate their types from, and because a diff in a pull request
+then shows a change to that contract in the same review as the code causing it.
+A schema that only exists inside CI is invisible exactly when it matters.
+
+**Why the CI check is the whole point.** A generated document with nobody comparing
+it diverges from the code just like a hand-written one, only more slowly and with
+more confidence attached to it. The check is what makes "the documentation is always
+current" a fact rather than an intention.
+
+**Consequences.**
+
+- The file name follows the repository's own rules, which the starter kit's
+  `overload_api_v1.yml` broke twice: `kebab-case`, and no product prefix on a name
+  that never leaves the repository.
+- Changing an endpoint means regenerating the schema in the same commit. A failing
+  check is not noise: it is the contract telling you that you changed it.
+- `specs/` is created by the first endpoint, not before.
