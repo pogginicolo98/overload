@@ -192,10 +192,15 @@ for, and would be adopted by accident — through a library, not a decision.
   products, is out — including Crashlytics, for which Sentry is the replacement.
 - **Sign-in:** no Google Sign-In. Invitation plus password, which the decision on
   how users are created already settles.
-- **Distribution:** the Play Store cannot install anything on a device with no
-  Google account, so it is useless for the primary user. *(Superseded in part by
-  D9: distribution goes through a self-hosted F-Droid repository rather than
-  Obtainium.)*
+- **Distribution:** the Play Store is not a channel for this application.
+  *(Superseded in part by D9: distribution goes through a self-hosted F-Droid
+  repository rather than Obtainium.)*
+  *(Correction, 2026-08-27: this bullet originally said the Play Store cannot
+  install anything on a device with no Google account, which is wrong. The phone
+  has both the Play Store and Play services sandboxed and installs Play
+  applications anonymously through Aurora Store; what fails there is only the
+  device-integrity check. The conclusion is unaffected for a different reason: a
+  self-signed build of ours is not on Play, so no Play client can fetch it.)*
 - **Library review becomes part of choosing one:** for every mobile dependency,
   check what it transitively requires from Google Play before adopting it. The
   usual carriers are the map wrappers, the Firebase modules and anything doing
