@@ -239,6 +239,14 @@ first endpoint.
   database columns — one name per concept, from the database through to the
   client. Clients consume the keys as they are and do not camelize them.
 - **Paths are `kebab-case`, plural, and versioned:** `/api/v1/workout-sessions/`.
+- **Writes are idempotent, and addressed by natural key.** A write is a `PUT` to
+  the address of the resource, never a `POST` to a collection: a client whose
+  connection dropped cannot tell a request that never arrived from one whose
+  response was lost, so it retries, and only an idempotent write survives that
+  without duplicating data.
+- **A write carries the version of the row it believes it is updating**, and the
+  server refuses it if that changed in the meantime rather than overwriting the
+  newer value.
 - A breaking change to an endpoint is a breaking change to every client, including
   the mobile app someone has not updated in three months. Add a field or a
   version; never repurpose an existing one.
