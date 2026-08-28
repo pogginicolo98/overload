@@ -948,3 +948,34 @@ four metrics defensible.
   attribution rather than rewriting history, and it is the reason the weight is not
   snapshotted the way body weight is.
 
+## D28 — The interface is Tailwind with Radix primitives
+
+*2026-08-27*
+
+**Decision.** Styling is Tailwind. Interactive components — dialogs, menus,
+selects, tabs — are built on Radix primitives and kept in the repository as our own
+source, seeded from shadcn/ui. MUI, which the author already knows, was considered
+and not adopted.
+
+**Why.** The screen this product lives or dies by is the logging screen, and it is
+not a form: it is a dense grid of numeric inputs, used with a thumb, one-handed,
+between two sets, where tap targets and reachability matter more than any component
+gallery. A component library is built to be used the way it was designed, and this
+is precisely the case where we would spend the time fighting it. Tailwind compiles
+to a small static stylesheet with nothing running at render time, which also matters
+on a mid-range Android — MUI's runtime CSS-in-JS does work on every render, and its
+Material identity is hard to leave behind without working against the library.
+
+Radix is what keeps this from being a bad trade: focus management, keyboard
+handling, `aria` wiring and escape semantics for a dialog or a menu are far harder
+to get right than they look, and that is exactly the part not worth writing
+ourselves.
+
+**Consequences.**
+
+- The components are ours, in the repository, and so is their maintenance. In
+  exchange, changing one is editing a file rather than overriding a library.
+- Accessibility is checked at lint time with `jsx-a11y`, because most of what goes
+  wrong there is catchable before it ships.
+- Tailwind is new to the author. That is a cost in learning, not in quality, and
+  § Code standards rules effort out as an argument either way.
