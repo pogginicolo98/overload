@@ -1097,3 +1097,56 @@ D26.
   has to open in a gym is the one the budget protects.
 - The number is a starting point, not a law of nature. Moving it is allowed; moving
   it silently is not.
+## D33 — pnpm
+
+*2026-08-27*
+
+**Decision.** pnpm is the package manager for every JavaScript workspace in the
+repository. npm and Yarn are not used, and the version is pinned in the
+`packageManager` field so that every machine and CI resolve the same one.
+
+**Why.** Not speed and not disk, though pnpm wins both. The reason is the shape of
+`node_modules`. npm and Yarn classic flatten the dependency tree, which makes a
+*phantom dependency* possible: our code can import a package it never declared,
+because that package was hoisted to the top level by something else that depends on
+it. It compiles, it works, and it is a lie.
+
+The failure mode is what makes this worth a decision. Months later a dependency is
+updated and drops the package, or moves to another version of it. Our import breaks
+with a module-not-found error, in a file nobody has touched, immediately after an
+upgrade that has nothing to do with it — and the cause is invisible in the diff,
+which says only that one library went from 5.4 to 5.5. With pnpm each package sees
+only what it declared, so that import fails the first time it is written, when
+whoever wrote it still knows what they were doing. The same flattening also makes
+the installed tree depend on install order, so two machines can differ while
+sharing a lockfile.
+
+**And a reason specific to this repository:** it is a monorepo that will hold two
+clients. With a flat tree, code in `apps/web` could import a package declared only
+by `apps/mobile` and compile without complaint — the quietest possible way to couple
+two applications we deliberately kept apart. Under pnpm it is not expressible.
+
+**Why not Yarn.** There is no single Yarn. Yarn 1 has been in maintenance for years
+and behaves like npm, phantoms included. Yarn berry defaults to Plug'n'Play, which
+is strict and fast but removes `node_modules` entirely, and tools that expect real
+files on disk or resolve modules their own way break in ways that leave you
+debugging module resolution instead of the product; its zero-install option would
+also fill a repository that is going to be public with binary archives. Turn
+Plug'n'Play off and berry is an ordinary flat installer with a different lockfile —
+the migration paid for nothing.
+
+**Consequences.**
+
+- One lockfile at the repository root covers every workspace, rather than one per
+  application.
+- `corepack enable` is part of the setup instructions, and CI uses the official
+  action rather than installing pnpm by hand.
+- A rare package that assumes a flat tree is handled with `node-linker=hoisted` or
+  `public-hoist-pattern`, scoped as narrowly as possible and with a comment saying
+  which package needed it.
+- **The known risk is React Native.** Metro, its bundler, spent years not following
+  symlinks, which is precisely how pnpm links packages. Support exists now, but this
+  is the best-known point of friction, and it is the thing to verify the day
+  `apps/mobile` becomes React Native — not to discover then. If it were a problem,
+  `node-linker=hoisted` limited to that workspace is the way out, not a migration of
+  the whole repository.
