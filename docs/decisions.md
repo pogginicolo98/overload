@@ -816,6 +816,21 @@ in any language already knows the semantics.
 - A 412 is a question for the person, not an error to swallow: the interface has to
   say that the row changed elsewhere and let them choose. An automatic retry that
   drops the `If-Match` would defeat the whole point.
+- **A write with no `If-Match` is refused with `428 Precondition Required`.** This
+  is what makes the protection part of the contract rather than something each
+  client remembers: HTTP has a status code meaning "this request must carry a
+  precondition", so a client that omits it gets told, instead of having its write
+  applied unchecked. A version field inside the payload has no equivalent — the
+  server cannot distinguish a client that chose not to send it from one that does
+  not know about it.
+- **The same `ETag` makes reads conditional, which is worth more here than the
+  writes.** A client sends `If-None-Match` on the session prefetch — the largest
+  request the product makes, carrying the plan, the sets and the previous
+  performance of every exercise — and gets `304 Not Modified` with an empty body
+  when nothing changed. Reopening the app on a gym connection then costs a header
+  exchange instead of tens of kilobytes. This is a property of the mechanism, not an
+  extra feature to build, and it is the concrete reason to prefer it over a version
+  field in the body.
 
 ## D25 — Named aggregation endpoints, and one place that computes effective load
 

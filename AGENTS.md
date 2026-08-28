@@ -252,7 +252,11 @@ first endpoint.
 - **A write carries the version of the row it believes it is updating**, as an
   `If-Match` header holding the `ETag` the client last read. The server answers
   `412 Precondition Failed` if the resource changed in the meantime, rather than
-  overwriting the newer value.
+  overwriting the newer value, and `428 Precondition Required` if the header is
+  missing — the check is part of the contract, not something a client opts into.
+- **Reads are conditional.** The same `ETag` answers `If-None-Match` with
+  `304 Not Modified`, which is what makes reopening the app on a bad connection cost
+  a header exchange instead of the whole session payload.
 - **Errors carry a stable machine-readable code**, in one shape for every
   endpoint: a `code` the client translates, a `detail` in English for logs and for
   whoever is debugging, and a `fields` map of per-field codes for a validation
