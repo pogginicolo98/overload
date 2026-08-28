@@ -88,11 +88,23 @@ varies through the range of motion — so volume computed from banded sets is
 approximate and is marked as such, while the real progression is qualitative: a
 thick band, then a thin one, then none.
 
-**Body weight is snapshotted on the session**, not read from the profile when a
-chart is drawn. Resolving it dynamically would rewrite the volume of every past
-session the day the author steps on a scale. It is filled from the profile, or
-from a weigh-in once those exist; if neither is set, the app asks once, when the
-first bodyweight-based load is entered.
+**Body weight is frozen on the session, at the moment the first set that depends
+on it is written** — not read from the profile when a chart is drawn, and not
+captured when the session is created. Reading it dynamically would rewrite the
+volume of every past session the day the author steps on a scale. Capturing it at
+creation would be almost as wrong in the other direction: a week's sessions are
+created when the week is planned, so a Friday session would carry Monday's weight.
+The value comes from the profile, or from a weigh-in once those exist; if neither
+is set, the app asks once, at that same moment.
+
+It lives on the session rather than on each exercise that needs it, for two
+reasons. Reopening an old session months later to add a forgotten exercise finds
+the right weight already there, instead of having to invent one from today's
+profile. And one value cannot disagree with itself: three bodyweight exercises in
+one session would otherwise hold three copies of the same number, which drift apart
+the day one of them is corrected. Within a session, body weight does not change
+measurably, so the two placements give the same numbers — the difference is only in
+what happens later.
 
 ## Program
 
