@@ -566,3 +566,62 @@ RIR, body weight and whether it follows weigh-ins.
 - Changing `AUTH_USER_MODEL` after migrations exist is the most painful change
   Django has, which is why every part of this is settled before the first one.
 
+## D20 — Registration and sign-in
+
+*2026-08-27*
+
+**Decision.** Registration starts from an invitation link (D10) and asks for as
+little as possible, in three steps of decreasing obligation:
+
+1. **Username, password, confirmation.** After this step the account exists and
+   works.
+2. **Optional:** display name (defaulting to the username), email, profile
+   picture. Entering an email starts a verification before continuing.
+3. **Preferences:** body weight — with a note saying what it is for and that other
+   people never see it — units, default rest, whether to show RIR.
+
+An email can be added and verified later from the profile. Once verified it can be
+used to sign in in place of the username, so the sign-in form asks for
+"username or email" and a password.
+
+**Why in this shape.** The account is usable after the first screen, so nothing
+mandatory is collected to serve a feature the person may never use. Every field
+after that is either something they chose to share or something that configures
+their own experience, which is the privacy position the product takes: the default
+is to hold as little as possible about someone, and each addition is theirs to
+make.
+
+**Consequences.**
+
+- **The verified email and the pending one are two fields.** If a new address
+  replaced the confirmed one immediately, a typo during an email change would leave
+  the account's only recovery channel pointing at a mailbox that does not exist.
+  The confirmed address keeps working until the new one is verified.
+- **Sending email is needed from the first release**, not later as D10 assumed,
+  because verification sits inside registration. Mailgun on its free tier in
+  production, Django's console backend in development. The application degrades
+  cleanly when no provider is configured: the email section is unavailable rather
+  than raising.
+- **Verification tokens** are signed, single-use and time-limited, and compared in
+  constant time.
+- **Sign-in never reveals whether an identity exists.** The same message and
+  comparable response time for an unknown username and for a wrong password. The
+  endpoint is rate limited from the first release, not as a later addition.
+- **Biometric sign-in is a local lock, not a remote factor.** The server cannot
+  verify anything biometric. What happens is that the per-device token from D18 is
+  stored in the phone's hardware keystore, marked as usable only after user
+  authentication; the fingerprint unlocks local access to it, and the token then
+  travels as always. This is why server-side revocation stays essential: losing the
+  phone is answered by deleting the token row, not by the fingerprint.
+- **Sessions are long and renew as they are used** — of the order of a year, since
+  D14's successor still rules out any credential needing a network round trip to
+  stay valid.
+- **Sensitive operations ask for the password again**, even inside a valid session:
+  changing the password or the email, revoking a device, deleting the account. With
+  a year-long session on a phone that lives in a gym bag, this is the difference
+  between someone finding an unlocked phone and seeing the training log, and
+  someone taking over the account.
+- Passkeys are the natural evolution and are excluded as the *only* method by D8,
+  since Android's system credential provider goes through Play services. They stay
+  possible later through an external provider or a hardware key.
+
