@@ -408,3 +408,51 @@ synchronization, on a project with one developer.
 - iOS is not addressed. Friends on an iPhone get the web app with its limits until
   a native client exists, and that is the trade accepted for now.
 
+## D16 — PostgreSQL
+
+*2026-08-27*
+
+**Decision.** PostgreSQL is the database, in production, in development and in the
+test suite. MySQL, which the author has also used, was considered; SQLite is not
+configured as an alternative anywhere.
+
+**Why.** The features that matter here are the ones Postgres has and MySQL either
+lacks or does worse: real table-level `CHECK` constraints, so "RIR is between 0 and
+5" and "load is not negative" are enforced by the database rather than hoped for in
+the application; partial and expression indexes; `JSONB` with indexing for the
+handful of shapes not worth normalizing yet, such as the free payload of a
+non-strength session; and window functions, which is what "the best set of this
+exercise in the last three months" actually is. Django treats it as the first-class
+backend.
+
+**Consequences.** Running the tests requires a database rather than a file, which
+is the trade for having no class of bug that only production can show —
+constraint behavior, transaction semantics, timezone handling. Development and CI
+both need a Postgres container, and that is documented wherever the commands are.
+
+## D17 — The runtime stays as small as it can
+
+*2026-08-27*
+
+**Decision.** No orchestrator and no task queue. The server runs as a handful of
+containers under Docker Compose: the application, Postgres, and a reverse proxy.
+Kubernetes is not used. Celery, which the author has used before, is not added
+until there is a job that genuinely needs it.
+
+**Why.** The target is a VPS of around five euros a month with one or two gigabytes
+of memory, serving a handful of people. Kubernetes solves problems that begin with
+several nodes and several teams; here its control plane would consume more than the
+application. Celery with a broker means three more processes and a few hundred
+megabytes for work that does not exist yet: nothing in the product currently needs
+to happen outside a request.
+
+**Consequences.**
+
+- When background work does appear, the progression is deliberate: a Django
+  management command on cron for anything periodic, then a lightweight queue if
+  something must happen out of band, and Celery only if the work becomes genuinely
+  distributed. Each step is a new entry here.
+- Containerizing properly under Compose keeps the portability that an orchestrator
+  would also have given: if one is ever needed, the Dockerfiles carry over
+  unchanged.
+
