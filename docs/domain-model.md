@@ -48,20 +48,30 @@ followed. A copy is taken as it is on the day, and from then on it is yours.
 Shared across users, because the same exercise under the same name should mean the
 same thing in everyone's charts.
 
-- **Exercise** — free-text name, primary muscle group, optional secondary muscle
-  groups, load mode, typical increment in kg, who created it.
+- **Exercise** — free-text name, load mode, typical increment in kg, who created
+  it.
+- **ExerciseMuscle** — the link between an exercise and a muscle group it works,
+  carrying the role (primary or secondary) and the weight of its contribution.
 
 Names stay free text with autocomplete over what already exists: an exercise has
 endless variants, people qualify them with laterality, grip or a machine's name,
 and a closed catalog would be unusable within a week. Autocomplete keeps
 duplicates down without forbidding anything.
 
-**Muscle groups are a closed list of twelve**, an enum rather than a table: chest,
-back, shoulders, biceps, triceps, quadriceps, hamstrings, glutes, calves, core,
-forearms, neck. This is the smallest amount of taxonomy that makes volume per
-muscle group computable at all, and it is chosen once per exercise and never
-again. The API sends the identifier; the words come from the client's translation
-catalog.
+**Muscle groups are a closed list of twelve**, an enum rather than a lookup table:
+chest, back, shoulders, biceps, triceps, quadriceps, hamstrings, glutes, calves,
+core, forearms, neck. This is the smallest amount of taxonomy that makes volume per
+muscle group computable at all, and it is chosen once per exercise and never again.
+The API sends the identifier; the words come from the client's translation catalog.
+
+**The link carries a weight, not just a role**, which is why it is a model of its
+own rather than a list of values on the exercise. If a bench press counted fully
+for the triceps as well as the chest, triceps volume would add up bench press,
+chest press, flyes, shoulder press and dips as though each were a triceps
+exercise, and the one chart worth reading would be the one that misleads. The
+default follows the role — 1.0 for a primary muscle, 0.5 for a secondary one — and
+is editable per exercise where that convention does not describe reality. How the
+weight is used is in `docs/decisions.md`.
 
 ### Load modes
 

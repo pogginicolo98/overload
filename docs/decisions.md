@@ -884,3 +884,52 @@ current" a fact rather than an intention.
 - Changing an endpoint means regenerating the schema in the same commit. A failing
   check is not noise: it is the contract telling you that you changed it.
 - `specs/` is created by the first endpoint, not before.
+
+## D27 — How volume is counted
+
+*2026-08-27*
+
+Details the volume endpoint of D25.
+
+**Decision.** "Volume" is not one number. The endpoint takes a metric, and answers
+four different questions:
+
+| Metric      | What it answers                                              |
+| ----------- | ------------------------------------------------------------ |
+| `tonnage`   | load times reps: mechanical work done, sensitive to the load |
+| `reps`      | repetitions performed, comparable across exercises           |
+| `sets`      | the raw count of sets                                        |
+| `hard_sets` | sets taken close to failure, RIR at or below a threshold     |
+
+A muscle's share of each is weighted by `ExerciseMuscle.weight`, defaulting to 1.0
+for a primary muscle and 0.5 for a secondary one.
+
+**Why more than one metric.** Tonnage is the obvious measure and the least useful
+one for comparing exercises: a leg press dwarfs a lateral raise, and it rewards
+heavy low-rep work even where the stimulus is smaller. Repetitions are comparable
+across exercises whose absolute loads are not. Hard sets are the metric weekly
+volume is actually discussed in, and this product can compute it exactly — because
+RIR is recorded on every set, which is precisely what a Markdown table cannot add
+up. The threshold is a parameter with a documented default, since different people
+draw it in different places.
+
+**Why the contribution is weighted.** Without a weight, a muscle that is worked
+indirectly by many exercises accumulates absurd volume: the triceps would sum bench
+press, chest press, flyes, shoulder press and dips as though each were a triceps
+exercise, and the chart would be confidently wrong. Counting only primary muscles
+was considered and rejected for the opposite reason: it would report almost no
+volume for the triceps and shoulders, which in this program are trained largely as
+secondary muscles. A weight on the link is the smallest thing that makes any of the
+four metrics defensible.
+
+**Consequences.**
+
+- The muscle groups a set contributes to come from a model of their own,
+  `ExerciseMuscle`, rather than a list of values on the exercise.
+- Whoever creates an exercise picks its muscles once and can ignore the weights
+  entirely; the defaults from the role are the answer for almost every exercise.
+- A weight changed later changes past charts, because it is a property of the
+  exercise rather than of the session. That is the intended behavior: it corrects an
+  attribution rather than rewriting history, and it is the reason the weight is not
+  snapshotted the way body weight is.
+
