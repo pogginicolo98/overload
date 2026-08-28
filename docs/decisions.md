@@ -1071,3 +1071,29 @@ one thing it must not do is quietly disagree with the clock.
 - The timer's own state is client state and lives in the Zustand store of D29, not
   in the query cache: nothing about it belongs to the server until a run is
   finished and its real rest times are written to the sets.
+## D32 — The first load has a budget, checked by CI
+
+*2026-08-27*
+
+**Decision.** The initial JavaScript and CSS of the web client stay under 200 KB
+compressed, and CI fails when the build crosses it.
+
+**Why.** This is a progressive web app opened on gym wi-fi or on a weak mobile
+connection in a basement, and the difference between 200 KB and 800 KB is the
+difference between an app that opens and one you think about while changing. A
+number like this never gets worse in one step: it gets worse by thirty kilobytes at
+a time, each one individually reasonable, and nobody notices until the app is slow
+for reasons nobody can point at. A check in CI is the only thing that turns the
+budget from an intention into a fact — the same reasoning as the schema check in
+D26.
+
+**Consequences.**
+
+- A dependency that does not fit the budget is a decision to take, not a detail: the
+  build says no, and the answer is either a lighter library, code that loads on
+  demand, or a deliberate entry here raising the ceiling with its reason.
+- Routes that are not the logging screen — the program editor, the charts, the
+  settings — load on demand rather than in the initial bundle. The screen that
+  has to open in a gym is the one the budget protects.
+- The number is a starting point, not a law of nature. Moving it is allowed; moving
+  it silently is not.
