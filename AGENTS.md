@@ -47,7 +47,7 @@ in the right place:
 | ------------- | --------------------------- | ------------------ |
 | `apps/server` | backend REST API            | Django + DRF       |
 | `apps/web`    | web UI, mobile-first        | React + TypeScript |
-| `apps/mobile` | Android / iOS app (planned) | undecided          |
+| `apps/mobile` | Android app, built second   | React Native       |
 
 The names are deliberate: `server` is the one thing that serves, `web` and
 `mobile` are its clients — a folder called `frontend` would describe both and so

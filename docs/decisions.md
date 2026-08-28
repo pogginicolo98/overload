@@ -1150,3 +1150,55 @@ the migration paid for nothing.
   `apps/mobile` becomes React Native — not to discover then. If it were a problem,
   `node-linker=hoisted` limited to that workspace is the way out, not a migration of
   the whole repository.
+## D34 — The mobile client is React Native
+
+*2026-08-27*
+
+Settles the stack `apps/mobile` was carrying as undecided. It does not change the
+order in D15: the web client is still built first.
+
+**Decision.** When the mobile application is built, it is React Native. Flutter and
+two native applications were the alternatives.
+
+**Why.** It is the only option that shares anything meaningful with the web client.
+The parts of a client that are expensive to get right here are not the screens: they
+are the generated types, the HTTP wrapper with its CSRF, `ETag` and `If-Match`
+handling, the write queue of D21 and the domain rules — and in React Native those
+are the same TypeScript, running unchanged, including TanStack Query and its paused
+mutations. With Flutter or with Kotlin and Swift, all of it is written a second
+time in another language, and the second implementation diverges from the first in
+its bugs rather than in its features. One language across both clients also means
+one person can hold both in their head.
+
+**What is not shared, and it is worth being explicit:** the interface. Tailwind and
+Radix do not exist in React Native. Choosing React Native does not mean writing one
+user interface — it means writing two that share their logic. That is true of every
+native option; the others simply share less.
+
+**Why not now.** D15 stands and its reasoning is unchanged: the rest timer does not
+force a native client, because a Screen Wake Lock in the foreground matches how the
+phone is actually used between sets. And the ergonomics of the logging screen are
+still an open question, which is answered by iterating in seconds in a browser —
+using the web client from the phone, in a gym — rather than through a
+build-and-install cycle. The mobile application is built once that answer is known,
+and porting a settled design is mechanical work.
+
+**Consequences.**
+
+- **The client's data logic is plain TypeScript with no framework imports**, so the
+  mobile client reuses it whole instead of growing a second implementation. Until
+  the second client exists it lives inside `apps/web`, in a directory of its own,
+  with that constraint kept by review — a shared package with one consumer would be
+  building ahead of need. Extracting it into `packages/` on the day there are two
+  consumers is then a move, not a rewrite. This rule was written in D14 and survived
+  its supersession by D21; it is restated here because this is now where it belongs.
+- **The pnpm and Metro check of D33** happens when the application is created, and
+  against the React Native version chosen then.
+- The toolchain — Expo with a development build, or bare React Native — is decided
+  when the application exists, not before. What is already known is that it must be
+  verified against D8: local notifications for the timer, secure storage for the
+  token of D18 and biometric unlock must all work without pulling in Play services.
+- **iOS is not part of this.** An iOS build needs a Mac or a paid cloud builder and
+  an Apple developer subscription, which is a decision of its own on a personal
+  project. The friend on an iPhone uses the web client, which exists anyway for
+  planning a week and reading charts on a large screen.

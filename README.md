@@ -17,7 +17,7 @@ A single repository for every part of the product:
 | ------------- | --------------------------- | ------------------ |
 | `apps/server` | backend REST API            | Django + DRF       |
 | `apps/web`    | web UI, mobile-first        | React + TypeScript |
-| `apps/mobile` | Android / iOS app (planned) | undecided          |
+| `apps/mobile` | Android app, built second   | React Native       |
 
 One backend serves all the clients through a versioned REST API, and the clients
 ship in Italian and English. Nothing under `apps/` exists yet; each part arrives
