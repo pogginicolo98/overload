@@ -29,6 +29,7 @@ with its own setup instructions.
 | -------------------------------- | ----------------------------------------------------- |
 | `AGENTS.md`                      | conventions and rules, for agents and humans alike    |
 | `docs/decisions.md`              | why the project is set up the way it is, append-only  |
+| `docs/domain-model.md`           | the data the product is about, and its invariants     |
 | `docs/backlog.md`                | known work parked for later, with the evidence for it |
 | `docs/backlog.local.template.md` | template for a personal, gitignored backlog           |
 

@@ -35,6 +35,7 @@ Everything that exists today:
 | `README.md`                      | the human entry point                               |
 | `LICENSE`                        | MIT                                                 |
 | `docs/decisions.md`              | why the project is set up this way — append-only    |
+| `docs/domain-model.md`           | the shape of the data and the invariants it keeps   |
 | `docs/backlog.md`                | project work parked for later, committed            |
 | `docs/backlog.local.template.md` | template for the personal backlog, which is ignored |
 | `.gitignore`, `.editorconfig`    | the two rules that apply before any code exists     |
