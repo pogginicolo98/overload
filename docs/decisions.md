@@ -1045,4 +1045,29 @@ kilobytes and no type safety at all.
 - Payload keys stay `snake_case` all the way into the components, as the API
   contract requires: the generated types carry the server's spelling, and nothing
   renames them on the way in.
+## D31 — The rest timer counts to a deadline
 
+*2026-08-27*
+
+**Decision.** The timer stores the absolute moment it should end and, on every
+frame, computes how much is left. It does not decrement a counter on an interval.
+
+**Why.** A timer written as `setInterval` that subtracts a second per tick
+**drifts**, because browsers throttle timers in a tab that is not in the
+foreground, and every tick that never fires is a second lost for good. With a
+deadline, being suspended for ten seconds is harmless: on return the displayed
+time is correct. The sound may arrive late, but the count never lies — and given
+D15 rests on the timer being usable in the foreground with the screen awake, the
+one thing it must not do is quietly disagree with the clock.
+
+**Consequences.**
+
+- **The sound has to be unlocked by a gesture.** Browsers refuse to play audio
+  without user interaction, so a file loaded at startup and played when the rest
+  ends produces silence. It is preloaded and unlocked inside the tap that starts
+  the timer, and that is the only moment it can be.
+- **Wake Lock and vibration can be refused.** The interface says it is keeping the
+  screen awake, and keeps working when the permission is not granted.
+- The timer's own state is client state and lives in the Zustand store of D29, not
+  in the query cache: nothing about it belongs to the server until a run is
+  finished and its real rest times are written to the sets.
