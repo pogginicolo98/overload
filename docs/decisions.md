@@ -1366,3 +1366,47 @@ and CI is a place people forget to apply it:
 - Dependency updates are automated, and the tool is chosen by whether it
   understands `uv.lock` — Dependabot if it does, Renovate otherwise. An advisory
   is work, as § Security says, not noise.
+
+## D40 — Branch protection on `master`
+
+*2026-08-27*
+
+**Decision.** `master` accepts changes only through a pull request whose checks
+are green. The rules, in the order they matter:
+
+- no direct pushes, and neither force pushes nor deletion of the branch
+
+- the workflows relevant to the change must pass, and the branch must be up to
+  date with `master` before merging
+
+- **zero required approvals** — GitHub does not let anyone approve their own
+  pull request, so requiring one approval on a project with a single developer
+  means nothing can ever be merged again
+
+- squash and merge as the only permitted method, with merge commits and rebase
+  merging disabled in the repository settings, so that D5 is enforced by the
+  interface rather than remembered
+
+**Why enforce what one person could simply follow.** Because the point of the
+workflow in D5 is that the history on `master` stays one commit per issue and
+that nothing reaches it without its checks — and a rule that depends on
+remembering it at eleven at night, with a small fix that "obviously works", is
+not a rule. It is also the requirement stated at the start of the project: no
+accidental pushes to what will become production.
+
+**One thing is unverified, deliberately.** Branch protection on *private*
+repositories has historically required a paid plan, and whether repository
+rulesets change that on the free plan today is not something to write here on
+the strength of a recollection. It is checked in the repository's own settings,
+and this entry is amended with what is found.
+
+**If it turns out to be unavailable, there are two honest answers.**
+
+- **Make the repository public earlier than planned.** It is going to be public
+  anyway, and that also brings unlimited CI minutes and code scanning. This is
+  the preferable answer.
+
+- **Accept that the discipline is not enforced**, and add a local `pre-push`
+  hook as a net against distraction — while writing down that a local hook
+  protects against forgetting, not against deciding, since anyone can pass
+  `--no-verify`.
