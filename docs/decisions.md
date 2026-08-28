@@ -1325,3 +1325,44 @@ the encryption key is on the machine that died.
 - This is set up with the first deployment, not after the first month of real data.
   The window in which there is nothing to lose is exactly the window in which it is
   cheap to get right.
+
+## D39 — What CI checks
+
+*2026-08-27*
+
+**Decision.** One workflow per application, each scoped with `paths:` to its own
+folder, and each one a gate rather than a report.
+
+| Workflow       | Checks                                                    |
+| -------------- | --------------------------------------------------------- |
+| `server-ci.yml` | ruff lint and format, mypy, pytest against a PostgreSQL service, `makemigrations --check`, and the OpenAPI schema regenerated and compared |
+| `web-ci.yml`    | eslint, `tsc --noEmit`, vitest, the production build, and the bundle measured against the budget of D32 |
+| `release.yml`   | build and publish the image to the registry, on a tag only |
+
+**Two of those are the ones usually missing, and both pay for themselves
+immediately.**
+
+`makemigrations --check` fails when a model changed without a migration being
+generated. Without it the discovery happens in production, and the error
+surfaces on the server rather than on the machine of whoever changed the model —
+because locally the database is already in the right shape and nothing looks
+wrong.
+
+Comparing the regenerated OpenAPI schema against the committed one is what makes
+the promise of D26 true rather than intended, and it is the same check that
+breaks the frontend build when the contract moves (D30).
+
+**Two security properties of the pipeline itself**, since security is a priority
+and CI is a place people forget to apply it:
+
+- **Third-party actions are pinned to a commit SHA**, never to a tag or a
+  branch. A tag can be moved, and an action runs with access to the workflow's
+  secrets: pinning is the difference between trusting a version and trusting
+  whoever can push a tag.
+
+- **The default `GITHUB_TOKEN` is read-only**, with write permissions granted
+  per workflow where they are actually needed.
+
+- Dependency updates are automated, and the tool is chosen by whether it
+  understands `uv.lock` — Dependabot if it does, Renovate otherwise. An advisory
+  is work, as § Security says, not noise.
