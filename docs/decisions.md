@@ -1207,3 +1207,37 @@ and porting a settled design is mechanical work.
   an Apple developer subscription, which is a decision of its own on a personal
   project. The friend on an iPhone uses the web client, which exists anyway for
   planning a week and reading charts on a large screen.
+## D35 — How the application runs on the server
+
+*2026-08-27*
+
+**Decision.** Three containers under Docker Compose, as D17 requires: Caddy, the
+Django application under Gunicorn, and PostgreSQL.
+
+- **Caddy** terminates TLS, serves the compiled web client, and proxies `/api` to
+  the application. It obtains and renews certificates by itself.
+- **Gunicorn with WSGI**, not ASGI. Nothing here uses websockets or asynchronous
+  views, and ASGI would add a way to be wrong for no benefit. It is a change of
+  command on the day something needs it.
+- **WhiteNoise** serves Django's own static files — the admin and the browsable
+  API, which is very little — so that no volume has to be shared between two
+  containers to deliver a stylesheet. The single-page application is served by
+  Caddy directly.
+
+**Why Caddy.** On a machine administered by one person in their spare time, a
+forgotten certificate renewal is an outage that is entirely avoidable, and Caddy
+removes the class of problem rather than automating around it.
+
+**Consequences.**
+
+- **The image runs as a non-root user**, and carries no build toolchain: one stage
+  installs dependencies with `uv sync --frozen --no-dev`, the final image holds the
+  virtual environment and the code. Less weight and less attack surface.
+- **The base image is pinned**, not a floating `python:3.13` that changes underfoot.
+- **No secret is ever in the image.** Everything comes from the environment at run
+  time, from a `.env` file on the host owned by root and readable only by root.
+- **Migrations are an explicit deployment step**, never the container entrypoint. A
+  container that migrates on every start hides failures, and would race with itself
+  the day there is more than one replica.
+- A `.dockerignore` exists from the first build. Without one, `.git`, `node_modules`
+  and any local `.env` are sent to the daemon and can end up in the image.
