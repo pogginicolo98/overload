@@ -817,3 +817,43 @@ in any language already knows the semantics.
   say that the row changed elsewhere and let them choose. An automatic retry that
   drops the `If-Match` would defeat the whole point.
 
+## D25 — Named aggregation endpoints, and one place that computes effective load
+
+*2026-08-27*
+
+**Decision.** The analyses the product offers are a small set of named endpoints,
+each answering one question, rather than a generic query interface:
+
+```
+GET /api/v1/stats/volume/?from=&to=&group_by=week&by=muscle_group
+GET /api/v1/stats/exercise-history/{exercise_id}/?from=&to=
+GET /api/v1/stats/personal-records/
+```
+
+**Effective load is computed by a single reusable database expression**, not stored
+on the row.
+
+**Why named endpoints.** The computation belongs on the server, once, or the web
+client and the mobile client will each grow their own version and the two will
+disagree about the same history. A generic query interface would also be a
+performance and authorization hazard for the same reasons filters are an allowlist.
+
+**Why not store effective load.** It depends on the exercise's load mode and on the
+body weight frozen on the session: `total` is the load, `per_side` is twice it,
+`bodyweight_plus` is body weight plus the load. Every aggregate needs that formula,
+and writing it in five places is how one of them ends up wrong. The two ways to
+have it in one place are to denormalize — compute it on write and store it — or to
+express it once and reuse the expression.
+
+Storing it is an optimization, and nothing has been measured that asks for one. A
+few thousand sets a year is nothing for PostgreSQL to evaluate a `CASE` over, while
+a stored value goes stale the moment somebody corrects the body weight on a
+session, and the recomputation then has to be remembered in every code path that
+touches that field. One function, one test, no duplicated state. If a chart is ever
+slow, that will be measured and the denormalization will then have a written
+reason — as § Code standards requires.
+
+**Consequences.** The expression lives in `common/` next to the base model, is
+tested against every load mode, and is the only thing allowed to know how a load
+becomes a number. A chart that needs a new aggregate gets a new named endpoint, not
+a query parameter that widens an existing one into a general engine.
