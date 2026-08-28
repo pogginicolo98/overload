@@ -1295,3 +1295,33 @@ while nobody looks at it, which is the failure that argument is really about.
   suite against the pinned Python of the image.
 - `compose.yaml` therefore describes development, and the production stack lives in
   its own file. Two files that say what they are beats one with conditionals in it.
+## D38 — The database is backed up off the machine, and the restore is tested
+
+*2026-08-27*
+
+**Decision.** A daily `pg_dump`, encrypted, sent off the VPS, with a retention that
+thins out over time. The restore procedure is written down and exercised — once when
+it is set up, and periodically after that.
+
+**Why this is the most important entry in the infrastructure section.** The product
+exists to be able to look back at what was done. Losing that history is a worse
+failure than any bug in it, because a bug can be fixed and a lost year of training
+cannot be reconstructed from anything. A single VPS is one disk failure, one mistaken
+`docker compose down -v`, or one expired payment away from that.
+
+**And why the restore matters as much as the dump.** A backup that has never been
+restored is not a backup: it is a file whose contents nobody has verified. The day it
+is needed is the day there is no time to discover that it holds one table, or that
+the encryption key is on the machine that died.
+
+**Consequences.**
+
+- The destination is off the VPS. The author's own Raspberry Pi already serves as
+  personal cloud storage and is the obvious candidate at no cost.
+- The encryption key is not stored on the VPS. A backup that can only be read from
+  the machine it was protecting against is decorative.
+- The procedure lives with the deployment documentation, not in someone's memory,
+  and says how long a restore takes.
+- This is set up with the first deployment, not after the first month of real data.
+  The window in which there is nothing to lose is exactly the window in which it is
+  cheap to get right.
