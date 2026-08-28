@@ -515,3 +515,54 @@ enforcement belongs to the session authentication class alone.
   writes, including the writes replayed from the offline queue by the service
   worker.
 
+## D19 — The user model
+
+*2026-08-27*
+
+**Decision.** A custom user model built on `AbstractBaseUser` and
+`PermissionsMixin`, with a UUIDv7 primary key, `username` as the login and public
+handle, and the personal preferences as fields on the same model. Password hashing
+is Argon2id. It exists in the first migration.
+
+**Why `AbstractBaseUser` and not `AbstractUser`.** `AbstractUser` brings
+`username`, `first_name` and `last_name`. This product needs a single
+`display_name` — the name shown on a shared profile, which is not a first and last
+name — so the inherited pair would stay as two columns nobody writes, plus a
+permanent ambiguity about which field is the real name. Declaring the fields
+explicitly costs a manager and two methods, and Django documents it as a supported
+path rather than a workaround. `PermissionsMixin` stays, because the admin needs
+it.
+
+**Why the preferences live on the user and not in a `Profile`.** The one-to-one
+profile is a pattern from before user models could be replaced, and it carries a
+failure mode: the profile row can be missing. A user created by the admin, by an
+import script or by a test that bypassed the signal makes every `user.profile.x`
+raise in production, and the usual fix — a `post_save` signal — hides the problem
+instead of removing it. Preferences are one row per person that exists by
+definition: `display_name`, avatar, locale, units, default rest, whether to show
+RIR, body weight and whether it follows weigh-ins.
+
+**Consequences.**
+
+- **The username is a public identifier**, so it needs the discipline of one:
+  ASCII letters, digits, `_`, `.` and `-`, no leading or trailing separator and no
+  consecutive dots — Unicode characters that look like Latin letters would let
+  someone register a handle that reads like another person's. Uniqueness is
+  enforced case-insensitively through a functional constraint on `LOWER(username)`,
+  or `Nicolo` and `nicolo` become two accounts with two URLs. A list of reserved
+  names is refused: `admin`, `api`, `me`, `login`, `static`, `settings`,
+  `overload`.
+- Changing a username breaks links already shared. It is allowed, said plainly in
+  the interface, and if shared profiles ever circulate widely a redirect from the
+  previous handle is the answer.
+- **A UUID primary key** rather than a sequential integer: identifiers reach shared
+  URLs and API payloads, and a counter tells everyone how many people use the
+  instance. UUIDv7 keeps the index ordered by creation time, so the cost against an
+  integer key is negligible.
+- **Argon2id is first in the hasher list**, with PBKDF2 kept behind it so any
+  existing password migrates on next login. Django defaults to PBKDF2 only to avoid
+  a dependency; Argon2 resists GPU cracking by construction rather than by
+  iteration count, and Django supports it officially through `argon2-cffi`.
+- Changing `AUTH_USER_MODEL` after migrations exist is the most painful change
+  Django has, which is why every part of this is settled before the first one.
+
