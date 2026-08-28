@@ -1241,3 +1241,33 @@ removes the class of problem rather than automating around it.
   the day there is more than one replica.
 - A `.dockerignore` exists from the first build. Without one, `.git`, `node_modules`
   and any local `.env` are sent to the daemon and can end up in the image.
+## D36 — Images are built by CI and pulled by the server
+
+*2026-08-27*
+
+**Decision.** GitHub Actions builds the container image and publishes it to the
+GitHub Container Registry. Deploying is pulling that image on the VPS and
+restarting, followed by the migration step of D35. Building on the server was the
+alternative.
+
+**Deploys are triggered deliberately** — a manual workflow or a command over ssh —
+and never automatically on a push to `master`.
+
+**Why.** What runs in production is then bit-for-bit what the test suite ran
+against, rather than a rebuild that happened to produce something similar. The
+server needs neither the source code nor a build toolchain, which is both less to
+maintain and less to attack. And building on a machine with a gigabyte or two of
+memory competes for the resources the application needs while the build lasts.
+
+**Why not automatic.** Not because continuous deployment is wrong, but because
+avoiding an accidental release was an explicit requirement: the decision to ship is
+a separate act from the decision to merge.
+
+**Consequences.**
+
+- Images are tagged by commit, so rolling back is pulling the previous tag rather
+  than reverting code and waiting for a build.
+- The registry needs credentials on the VPS, which live in the same root-owned
+  `.env` as everything else.
+- Only the server image goes through this. The web client is a static build served
+  by Caddy, and it travels as build artifacts rather than as a container.
