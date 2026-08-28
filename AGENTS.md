@@ -239,14 +239,37 @@ first endpoint.
   database columns — one name per concept, from the database through to the
   client. Clients consume the keys as they are and do not camelize them.
 - **Paths are `kebab-case`, plural, and versioned:** `/api/v1/workout-sessions/`.
+- **One level of nesting, and only where the child cannot exist without the
+  parent.** A set lives at `/session-exercises/{id}/sets/{set_number}/`, because a
+  set number identifies nothing on its own. The session is not in that path: the
+  session exercise already identifies it, and repeating it would force a client to
+  carry two identifiers to reach one resource.
 - **Writes are idempotent, and addressed by natural key.** A write is a `PUT` to
   the address of the resource, never a `POST` to a collection: a client whose
   connection dropped cannot tell a request that never arrived from one whose
   response was lost, so it retries, and only an idempotent write survives that
   without duplicating data.
-- **A write carries the version of the row it believes it is updating**, and the
-  server refuses it if that changed in the meantime rather than overwriting the
-  newer value.
+- **A write carries the version of the row it believes it is updating**, as an
+  `If-Match` header holding the `ETag` the client last read. The server answers
+  `412 Precondition Failed` if the resource changed in the meantime, rather than
+  overwriting the newer value.
+- **Errors carry a stable machine-readable code**, in one shape for every
+  endpoint: a `code` the client translates, a `detail` in English for logs and for
+  whoever is debugging, and a `fields` map of per-field codes for a validation
+  failure. A code is part of the contract exactly like a field name — renaming one
+  leaves an older client showing nothing.
+- **Lists are paginated by cursor**, not by page number: the log grows while it is
+  being read, and an offset makes a row appear twice or disappear when something is
+  written during the scroll. The price is having no total count, which a history
+  does not need.
+- **Filters are an explicit allowlist of fields.** Never arbitrary ORM lookups from
+  the outside: a `?note__icontains=` nobody designed is a way to read what a
+  permission failed to protect, and a free `?order_by=` is a way to make the
+  database do unplanned work.
+- **A session's date is a date, not a timestamp.** "Monday's workout" has no hour
+  and must have no timezone, or a session logged at 23:30 shows up on Sunday for
+  someone whose clock is set elsewhere. Every other timestamp is UTC and the client
+  formats it.
 - A breaking change to an endpoint is a breaking change to every client, including
   the mobile app someone has not updated in three months. Add a field or a
   version; never repurpose an existing one.
