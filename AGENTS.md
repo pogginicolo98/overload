@@ -129,6 +129,22 @@ but it does need the reason it is the right line.
   line — they go stale and then they actively mislead. And when a comment is needed
   to explain *what* is happening, check first whether a better name removes the
   need for it.
+- **Effort is not an argument.** How long something takes, or how much code it
+  needs, is never a reason to prefer the weaker of two solutions. This project has
+  no deadline and no budget, and it is meant to be the best version of itself. When
+  two approaches differ in quality, choose the better one and state plainly what it
+  requires. Catch yourself when you write "the simpler one is nearly as good", and
+  check whether that is a real trade-off or a description of less work.
+  This does not license building things nobody needs: code that exists ahead of its
+  need is a liability, not diligence, and § Adding to this repo still holds. The
+  distinction is between *doing the job properly* and *doing a job that has no
+  reason to exist yet*.
+- **Design for what is known today; don't freeze for what is not.** Everything
+  currently foreseeable belongs in the design, so that the same work is not done
+  twice with patches layered on top. But an unforeseeable future is not a reason to
+  hedge every decision: build on today's facts, name the condition that would
+  overturn a choice, and accept that if the ground moves the answer may be a
+  rework — which is a legitimate outcome, not a failure.
 - **Don't add a dependency for something the stack already does.**
 
 ### When a better standard turns up
@@ -169,6 +185,10 @@ gets built as much as to how it is written.
   compromised: rotate it, don't just remove the line.
 - **Do not log personal data.** Identifiers, not content.
 - **Keep dependencies current**, and treat an advisory as work, not noise.
+- **An enabled code path with no consumer is attack surface without benefit.** An
+  authentication route, an endpoint or a permission that nothing uses yet is still
+  reachable, and nobody is watching it. Build it when the thing that uses it
+  exists — designed so that adding it is additive rather than a rewrite.
 - Pick the safe default when unsure, and say what you were unsure about.
 
 ## Tests
