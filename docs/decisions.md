@@ -695,3 +695,57 @@ check above. Soft deletion and its partial unique indexes are gone with the
 tombstones, and so is the whole class of bug where a record deleted on one device
 reappears from another.
 
+## D22 — Invariants live in the database
+
+*2026-08-27*
+
+**Decision.** Every invariant that can be expressed in SQL is a database
+constraint, written in the same migration as the model it protects — not validated
+only in a serializer. Application-level validation stays as the layer that produces
+a good error message, not as the only thing standing between the data and a bug.
+
+**Why.** Half the reason D16 chose PostgreSQL. A serializer protects the path
+through the API; a constraint protects the data against every path, including a
+management command, an import script, a fix applied by hand in a shell at eleven at
+night, and a bug in the serializer itself. The product exists to be able to look
+back at what was done, so a wrong number stored silently is its worst possible
+failure.
+
+**What that means concretely.**
+
+| Where             | Constraint                                                                        |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `PerformedSet`    | reps not negative, RIR between 0 and 10, load not negative, set number at least 1 |
+| `PerformedSet`    | one row per session exercise and set number                                       |
+| `ProgramBlock`    | at least one target set                                                           |
+| `ProgramExercise` | target reps at least 1, and the maximum not below the minimum                     |
+| `TimerStep`       | repeat count at least 1, duration and reps consistent with the step kind          |
+| `Exercise`        | load mode among its allowed values, unique on the lowercased name                 |
+| `User`            | unique on the lowercased username and on the lowercased email                     |
+| `Invitation`      | token unique, expiry after creation                                               |
+| everywhere        | the value of every set of choices constrained in the database too                 |
+
+**Three things worth more than the list.**
+
+- **Loads are `Decimal`, never `Float`.** Real loads in the log are 31.3, 52.3,
+  6.25: in binary floating point 31.3 is not 31.3, and volume totals accumulate the
+  error. Six digits with two decimals reaches 9999.99 kg and is exact.
+- **RIR is allowed 0 to 10, not the canonical 0 to 5.** A constraint that is too
+  tight does not protect data, it rejects legitimate data — and it does so in a gym,
+  mid-set, which is the worst possible moment for an incomprehensible error. Wide
+  enough to be generous, narrow enough to catch garbage.
+- **Ordering constraints are deferrable.** `(parent, order)` unique is right, but
+  swapping two items violates uniqueness *during* the transaction even though the
+  final state is valid, which otherwise forces tricks like passing through a
+  negative index. PostgreSQL can defer a constraint to commit time, and Django
+  expresses it directly.
+
+**And what a constraint cannot do, stated rather than pretended.** "A timer nests
+one level deep" requires following a foreign key, which a `CHECK` cannot. That one
+is enforced in the model's validation and in the serializer, and the limitation is
+written here so nobody assumes the database is holding it.
+
+**Consequences.** Because the test suite runs on PostgreSQL (D16), these
+constraints are exercised rather than skipped — and each one gets a test that shows
+it rejects what it claims to reject. A constraint with no test is a claim.
+
