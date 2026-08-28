@@ -979,3 +979,41 @@ ourselves.
   wrong there is catchable before it ships.
 - Tailwind is new to the author. That is a cost in learning, not in quality, and
   § Code standards rules effort out as an argument either way.
+
+## D29 — Server state, and the write queue, live in TanStack Query
+
+*2026-08-27*
+
+**Decision.** Server state is TanStack Query, persisted to IndexedDB. The queue of
+writes that D21 requires is the library's paused-mutation mechanism, not ours.
+Genuinely client-side state — the running timer, transient interface state — is
+Zustand. RTK Query, on top of the Redux the author already knows, was considered and
+not adopted.
+
+**There is exactly one cache of API data, and it is this one.** The service worker
+precaches the application shell and nothing else: no runtime caching of API
+responses. Two caching layers that do not know about each other — Workbox on one
+side, TanStack Query and our `ETag` handling on the other — produce the bug where
+stale data appears and nobody can tell which layer it came from.
+
+**Why.** The queued write is the most fragile thing in this client, and its failures
+are the expensive kind: a set lost in a gym, discovered weeks later, with no way to
+reconstruct the number. TanStack Query treats it as a first-class feature —
+mutations that cannot run are paused, persisted, and resumed when connectivity
+returns, with online detection included. RTK Query does caching and optimistic
+updates just as well, but has no persisted offline mutation queue: it would be
+`redux-persist` plus middleware of ours, which is the one piece of code we should
+least want to own.
+
+**Consequences.**
+
+- Both libraries are new to the author, and Redux knowledge does not transfer. The
+  argument is where the risk sits, not what is quicker to learn.
+- Persisted mutations need care to be reliable: serializable keys and a registry of
+  mutation defaults, so that a mutation resumed after a restart knows what to do.
+  That is configuration of a supported mechanism rather than machinery of ours.
+- Storage is IndexedDB through a small wrapper, not `localStorage`, which is
+  synchronous and capped around five megabytes: it would block the main thread at
+  the exact moment a set is being written.
+- Almost nothing needs a global store. What would have been "global state" is server
+  cache, and it belongs to the query layer.
