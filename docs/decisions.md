@@ -1017,3 +1017,32 @@ least want to own.
   the exact moment a set is being written.
 - Almost nothing needs a global store. What would have been "global state" is server
   cache, and it belongs to the query layer.
+
+## D30 — The API client is generated from the schema
+
+*2026-08-27*
+
+**Decision.** Request and response types are generated from the OpenAPI document
+of D26 with `openapi-typescript`, and requests go through `openapi-fetch`, a
+typed wrapper over `fetch` of a couple of kilobytes. Above it sits one wrapper
+of ours, in one place, that knows three things: the CSRF token, `ETag` and
+`If-Match`, and how to turn a 412 or a 428 into an error the interface can act
+on. Axios was considered and not adopted.
+
+**Why.** This is what makes a generated schema worth generating: a field renamed
+or a path changed in the backend **breaks the frontend build**, in the same pull
+request as the change. Without it the OpenAPI document is something to read,
+which nobody does; with it, it is a check that fires. Axios would add fifteen
+kilobytes and no type safety at all.
+
+**Consequences.**
+
+- The wrapper is the only place allowed to talk to the network, so the three
+  cross-cutting concerns exist once. A second client would mean a second place where
+  `If-Match` can be forgotten, which is the same as not having D24.
+- Regenerating the types is part of changing an endpoint, not a separate chore, and
+  the CI check of D26 fails when it is skipped.
+- Payload keys stay `snake_case` all the way into the components, as the API
+  contract requires: the generated types carry the server's spelling, and nothing
+  renames them on the way in.
+
