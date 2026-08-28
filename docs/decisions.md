@@ -249,3 +249,95 @@ least while the project is private.
   can coexist with the stable one either as a second repository or through an
   application ID suffix, so both builds can sit on one phone.
 
+## D10 — Accounts exist by invitation only
+
+*2026-08-27*
+
+**Decision.** There is no public registration. An account is created from an
+invitation link carrying a token with an expiry; the invited person sets their own
+password. Anyone already inside can issue one.
+
+**Why.** The users are the author and a handful of friends, all of them known in
+person. Public registration would bring email verification, password recovery,
+rate limiting and abuse handling — a meaningful amount of code and operational
+surface, built to serve nobody. An invitation link is a token, a check and an
+expiry, and the person still sets their own password, so nobody has to hand around
+credentials.
+
+**Consequences.**
+
+- No transactional email is needed to *create* accounts: the link travels through
+  whatever chat the two people already use. Self-service password reset will need
+  one eventually, and sending mail from a small VPS is a losing battle, so it will
+  be a transactional provider on a free tier or nothing at all — resolved when the
+  need is real, not now.
+- The instance stays closed by default, which is also the safest position for a
+  service holding several people's private training data.
+
+## D11 — What the first release covers
+
+*2026-08-27*
+
+**Decision.** Version one covers strength training completely — programs,
+sessions, sets with load, reps and RIR, the timer, and the charts built on them.
+Everything else that appears in the author's weekly log is representable but not
+structured: a day can be marked as a run, a sport or rest, with a free title and a
+note.
+
+Deliberately out, each with its own reason:
+
+- **Structured running data** (heart rate zones, pace per kilometer, cadence,
+  stride). It is about fifteen fields per run, copied by hand from a watch — the
+  kind of data entry that is abandoned after three weeks. It belongs to an import
+  from the watch, whenever that happens.
+- **Body measurements and weigh-ins.** Wanted later, and the model already leaves
+  the seam: body weight lives on the profile and is snapshotted onto sessions, so
+  weigh-ins can feed it without changing history.
+- **Progress photos.** Only a profile avatar, so there is no media pipeline to
+  build.
+
+**Why.** The point of the product is that the weekly Markdown file can be closed.
+That needs strength training to be complete and the rest of the week to be
+*present*, not detailed: a day marked "climbing" with a note is enough to stop the
+file from being the only complete record. Structuring what a watch already records
+would be doing by hand what should be imported.
+
+## D12 — No per-profile feature flags
+
+*2026-08-27*
+
+**Decision.** There is no system of features enabled or disabled per person.
+Personalization comes from two things instead: sections that have no data stay out
+of the way, and a profile holding real preferences — units, language, default rest,
+whether to show RIR.
+
+**Why.** The original goal was that each person should see the product they use.
+Since every object already belongs to someone, that happens on its own: a person
+who never creates a timer has no timers. A flag registry would add a model, an
+administration screen, branches through the code and a test matrix that doubles,
+to reproduce an effect the data already produces — and every new feature would owe
+it a flag.
+
+**Consequences.** The distinction to keep in mind is between *configuring* and
+*switching on*: preferences configure, and they live on the profile. If a feature
+ever genuinely needs to be hidden from some people rather than merely unused by
+them, that is the day to revisit this, with a new entry.
+
+## D13 — Historical data is imported by scripts, not by a feature
+
+*2026-08-27*
+
+**Decision.** Importing an existing training history — the author's Markdown
+files, a friend's differently shaped CSV — is done with a one-off script per
+source format, living under `tools/`, not with an import screen in the product.
+
+**Why.** A configurable importer with format templates and a mapping UI is a large
+feature serving perhaps three people, once each. A script can be ugly and specific,
+can be rerun until the result is right, and leaves nothing behind in the product.
+It also has to be idempotent and re-runnable, because the first run will be wrong.
+
+**Consequences.** `tools/` gets created by the first import script and not before.
+A useful side effect: importing the author's history seeds the exercise catalog
+with the exercises he actually uses, muscle groups and load modes included, which
+is otherwise a tedious first hour in the app.
+
