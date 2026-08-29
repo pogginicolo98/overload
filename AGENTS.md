@@ -145,6 +145,19 @@ but it does need the reason it is the right line.
   hedge every decision: build on today's facts, name the condition that would
   overturn a choice, and accept that if the ground moves the answer may be a
   rework — which is a legitimate outcome, not a failure.
+- **Prefer the long-term-support line, and the widely used option.** Where a
+  project publishes an LTS or stable release line, that is the one this project
+  runs: security fixes without a forced feature migration, which matters most on
+  something worked on in bursts with weeks in between. The same instinct applies
+  to choosing a dependency at all — something with many users has had its bugs
+  found by other people, its security issues reported and fixed, and its
+  questions already answered somewhere.
+- **Adopting a dependency is a decision, not a detail.** Before adding one, look
+  at whether it is actively maintained, how many people depend on it, whether it
+  rests on a single maintainer, and how large a transitive tree it drags in.
+  Every dependency is code this project ships and an avenue into it (§
+  Security). A well-established library for a hard problem is a good trade; a
+  package that saves ten lines is not.
 - **Don't add a dependency for something the stack already does.**
 
 ### When a better standard turns up
