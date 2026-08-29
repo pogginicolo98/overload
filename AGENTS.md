@@ -353,9 +353,11 @@ that is a sign it should have been two PRs.
 - **Write down what you learn.** A constraint, a command that must be run a
   certain way, a trap that cost time: add it to the relevant `AGENTS.md` as part
   of the same task. Record the confusing symptom too, not just the fix.
-- **Commit your own work; never push.** Commit the change once it is done, without
-  waiting to be asked. `git push` is the developer's alone — never run it unless
-  they ask for it in so many words. Do not add yourself as a co-author.
+- **Commit your own work. Push a working branch, never `master`.** Commit the
+  change once it is done, without waiting to be asked. Pushing the branch for the
+  work is allowed as part of opening its pull request, and only then — `master` is
+  never pushed by an agent, in any circumstance, and merging is the developer's.
+  Do not add yourself as a co-author.
 - **Commits have to be worth reading.** The history is how a change gets
   understood, found and reverted a year from now, so:
   - **One concern per commit.** A fix travels with the tests that prove it;
