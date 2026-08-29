@@ -6,10 +6,12 @@ data. Built for its author and a small group of friends, each with their own
 account and their own private training log. It is used mostly from a phone, so
 the web UI is mobile-first and native apps are planned on the same backend.
 
-> **Status: no code yet.** This repository currently holds the decisions that
-> shape the project. Working with an AI coding agent? Start from `AGENTS.md`.
+> **Status: the backend has just started.** `apps/server` holds a Django
+> skeleton and the user model; there is no API and no client yet. Most of this
+> repository is still the decisions that shape the project. Working with an AI
+> coding agent? Start from `AGENTS.md`.
 
-## Planned layout
+## Layout
 
 A single repository for every part of the product:
 
@@ -20,14 +22,15 @@ A single repository for every part of the product:
 | `apps/mobile` | Android app, built second   | React Native       |
 
 One backend serves all the clients through a versioned REST API, and the clients
-ship in Italian and English. Nothing under `apps/` exists yet; each part arrives
-with its own setup instructions.
+ship in Italian and English. Only `apps/server` exists so far, and each part
+arrives with its own setup instructions in its own `AGENTS.md`.
 
 ## Documents
 
 | File                             | What                                                  |
 | -------------------------------- | ----------------------------------------------------- |
 | `AGENTS.md`                      | conventions and rules, for agents and humans alike    |
+| `apps/server/AGENTS.md`          | the backend: commands, stack, layout, traps           |
 | `docs/decisions.md`              | why the project is set up the way it is, append-only  |
 | `docs/domain-model.md`           | the data the product is about, and its invariants     |
 | `docs/backlog.md`                | known work parked for later, with the evidence for it |
