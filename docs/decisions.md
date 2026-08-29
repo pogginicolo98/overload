@@ -1627,3 +1627,47 @@ naming already used elsewhere — the model `WorkoutSession` and the endpoint
 `AGENTS.md`, as § Adding to this repo requires, carrying the commands, the exact
 pinned versions, the test layout and the conventions. This entry keeps the
 reasoning, which is the part an `AGENTS.md` should not have to repeat.
+
+## D46 — The web client's remaining toolchain
+
+*2026-08-29*
+
+**Decision.** The choices not already settled by D28 (Tailwind and Radix), D29
+(TanStack Query and Zustand), D30 (the generated client), D32 (the bundle
+budget) and D33 (pnpm):
+
+- **Vite** as the build tool and dev server.
+
+- **React Router** for routing. TanStack Router gives typed routes, and on ten
+  routes that does not repay learning a second router; React Router is what
+  anyone already knows.
+
+- **react-hook-form with zod** for the real forms — registration, the program
+  editor. Not for the set grid, which is inline numeric inputs where a form
+  manager is weight for nothing.
+
+- **react-i18next** with JSON catalogues, English as the source language and
+  Italian as a translation, per D7. Numbers, dates, weights and durations are
+  formatted through `Intl`, never assembled by hand.
+
+- **vite-plugin-pwa** for the manifest and the service worker, whose caching is
+  limited to the application shell by D29.
+
+- **idb-keyval** for IndexedDB, which is where D29 puts the persisted query
+  cache and the write queue.
+
+- **Vitest with Testing Library and MSW.** MSW is the one worth arguing for: it
+  intercepts at the network layer, so the write queue of D21 becomes testable by
+  making the fake network fail — which is the behaviour most worth testing and
+  the hardest to reach any other way.
+
+- **ESLint and Prettier, with `jsx-a11y`.** Biome would be one faster tool for
+  both jobs, but most accessibility mistakes are catchable at lint time and that
+  plugin ecosystem is where they are caught.
+
+**Versions are pinned when the application is scaffolded**, following the
+long-term-support lines § Code standards asks for — Node's LTS included.
+
+**Where this lands.** When `apps/web` is created it brings its own `AGENTS.md`
+with the commands, the pinned versions, the folder layout and the definition of
+done. This entry keeps the reasoning behind each pick.
