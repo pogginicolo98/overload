@@ -1410,3 +1410,61 @@ and this entry is amended with what is found.
   hook as a net against distraction — while writing down that a local hook
   protects against forgetting, not against deciding, since anyone can pass
   `--no-verify`.
+
+## D41 — Dependency updates: vulnerabilities now, everything else grouped
+
+*2026-08-27*
+
+**Decision.** Dependabot alerts and security updates stay enabled, so a
+vulnerable dependency produces a pull request the moment an advisory exists.
+Beyond that, routine version updates are the intended state for every ecosystem
+— enabled for each one as soon as it can be verified, grouped so that they
+arrive as a few pull requests rather than a stream.
+
+**GitHub Actions is enabled first**, because it is the ecosystem with nothing to
+wait for: its updates almost never break anything, and D39 requires actions to
+be pinned to a commit SHA, which makes updating them by hand impractical.
+Without an updater, pinned actions stay frozen at whatever commit was written
+and quietly rot.
+
+**The other ecosystems are enabled when their test suite runs in CI.** That is
+the condition, not a vague later: with a suite, a dependency bump is a question
+the machine answers — the tests pass or they do not. Without one, every bump is
+an act of faith and has to be checked by hand, which is how a queue of unread
+pull requests starts.
+
+**Why not stay on security fixes alone.** Two failure modes sit on opposite
+sides. Never updating has a cost that grows in jumps rather than linearly: the
+day an upgrade becomes unavoidable, three major versions arrive together and,
+when something breaks, there is no way to tell which one broke it. Updating
+everything without reading it has a subtler cost — you become a machine that
+clicks merge, which is exactly how a malicious release gets in. And "security
+only" is a weaker guarantee than it sounds: an advisory exists after somebody
+publishes one, while a great many security fixes ship silently inside ordinary
+releases. Staying six months behind means not having those.
+
+**Configuration.**
+
+- **Grouped**: patch and minor updates arrive as one pull request per ecosystem;
+  majors come separately, because a major deserves to be looked at on its own.
+
+- **Monthly** for routine updates, with a cap on open pull requests. Security
+  updates are neither grouped nor scheduled: they arrive immediately.
+
+- **No auto-merge on a dependency pull request**, even when the suite is green.
+  The review is the point, and a compromised release is precisely what an
+  automatic merge would wave through. Auto-merge is enabled on the repository
+  for our own work waiting on CI, which is a different thing.
+
+**Consequences.**
+
+- `.github/dependabot.yml` arrives with the first workflow, since today there is
+  no manifest of any kind to scan. The Docker base image joins when a
+  `Dockerfile` exists.
+
+- Whether Dependabot understands `uv.lock` and pnpm lockfiles is verified when
+  those files exist; Renovate is the alternative if it does not.
+
+- A deliberate review of dependencies stays in the release routine as a
+  backstop. Automation reports what changed; it does not decide that the project
+  should move.
