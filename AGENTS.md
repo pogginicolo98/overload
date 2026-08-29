@@ -43,11 +43,11 @@ Everything that exists today:
 And the layout agreed for what gets built, so that the first thing written lands
 in the right place:
 
-| Path          | What                        | Stack              |
-| ------------- | --------------------------- | ------------------ |
-| `apps/server` | backend REST API            | Django + DRF       |
-| `apps/web`    | web UI, mobile-first        | React + TypeScript |
-| `apps/mobile` | Android app, built second   | React Native       |
+| Path          | What                      | Stack              |
+| ------------- | ------------------------- | ------------------ |
+| `apps/server` | backend REST API          | Django + DRF       |
+| `apps/web`    | web UI, mobile-first      | React + TypeScript |
+| `apps/mobile` | Android app, built second | React Native       |
 
 The names are deliberate: `server` is the one thing that serves, `web` and
 `mobile` are its clients — a folder called `frontend` would describe both and so
@@ -238,6 +238,12 @@ be unique.
 | Documents                            | `kebab-case.md`                                                                  | `docs/backlog.md`                               |
 | Environment variables                | `UPPER_SNAKE_CASE`; standard names stay standard, product-specific ones prefixed | `DATABASE_URL`, `OVERLOAD_DEFAULT_REST_SECONDS` |
 | Branches                             | `<category>/<issue>-<slug>`, see § Git                                           | `feature/42-rir-tracking`                       |
+| GitHub labels                        | `<group>: <value>`, lowercase                                                    | `type: bug`, `area: server`                     |
+
+The label groups are `type:`, matching the branch categories, and `area:`,
+matching the folder a change belongs to. GitHub's own `good first issue` and
+`help wanted` keep their names, because the platform treats those two specially
+and renaming them loses that behavior.
 
 `Overload` with a capital O belongs to prose only — README headings, UI copy, the
 GitHub description. It is never part of an identifier, a path, or a filename.
