@@ -31,11 +31,6 @@ class TestCreateUser:
         assert not user.has_usable_password()
         assert not user.check_password("")
 
-    def test_lowercases_the_domain_of_an_email(self) -> None:
-        user = User.objects.create_user("alex", email="Alex@EXAMPLE.COM")
-
-        assert user.email == "Alex@example.com"
-
     def test_refuses_an_account_with_no_username(self) -> None:
         with pytest.raises(ValueError, match="username"):
             User.objects.create_user("")

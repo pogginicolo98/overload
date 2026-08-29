@@ -102,6 +102,10 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
 - **Every model inherits `common.models.BaseModel`**, which supplies the UUIDv7
   key, `created_at`, `updated_at` and the `version` that D24's `ETag` is derived
   from. A model with its own primary key needs a reason in `docs/decisions.md`.
+- **A handle or an email address is a `LowercaseCharField` or a
+  `LowercaseEmailField`** from `common.fields` (D48). Do not lower a value at a
+  call site: the field covers every write and every lookup, and a call site is
+  somewhere to forget.
 - **Every invariant that fits in SQL is a database constraint** (D22), written in
   the same migration as the model, named `<app>_<model>_<what>`, and **with a
   test that bypasses validation and shows the database refusing it**. A
@@ -150,7 +154,11 @@ because the symptom is what you will be looking at.
    for it (D47).
 8. **`.env` has to exist**, or every command fails with `ImproperlyConfigured`
    naming the variable that is missing. That is the intended behaviour.
-9. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+9. **A lookup on a lowercase field lowers its argument**, so
+   `filter(username="Alex")` finds `alex` and `filter(username__contains="A")`
+   searches for `a`. That is deliberate (D48) and is what makes an exact-match
+   sign-in work, but it will surprise anyone expecting a lookup to be inert.
+10. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
 
@@ -168,12 +176,9 @@ the thing that needs it.
 - **The session lifetime and cookie policy of D18 and D20** — a year, refreshed
   on use — with the web client. Until then the admin runs on Django's default
   two weeks, which is the safer of the two for the only account that exists.
-- **A case-insensitive sign-in.** The database treats two spellings of one
-  handle as one account, but `ModelBackend` looks a user up with an exact
-  match, so as
-  things stand somebody could fail to sign in with their own handle in the wrong
-  case. Nothing signs in yet; the authentication backend built for D20 has to
-  handle this, and D20 also requires it to accept a verified email in place of
-  the username.
+- **Signing in with an email instead of a handle.** D20 asks the sign-in form
+  for "username or email", which is an authentication backend that does not
+  exist yet. Case is already handled: D48 stores both lower case and the field
+  lowers a lookup, so an exact match finds the account whatever was typed.
 - **The avatar field** — it needs an upload path and the threat model § Security
   asks for. Adding a field later is an ordinary migration.

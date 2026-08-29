@@ -6,6 +6,7 @@ from django.contrib.auth.models import AbstractBaseUser, PermissionsMixin
 from django.db import models
 from django.db.models.functions import Lower
 
+from overload.common.fields import LowercaseCharField, LowercaseEmailField
 from overload.common.models import BaseModel
 
 from .managers import UserManager
@@ -52,13 +53,18 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     a mailbox that does not exist; the confirmed address keeps working until the
     new one is proved. Only the verified one is unique: two people may have the
     same address pending, and whoever verifies first takes it.
+
+    **The handle and both addresses are stored in lower case** (D48), so that
+    one spelling of a handle exists rather than two that must be compared
+    carefully. What a person capitalises is carried by ``display_name``, which
+    nothing normalises.
     """
 
-    # unique=True as well as the case-insensitive constraint below, and neither
-    # is redundant. This one answers the exact lookup that signing in performs;
-    # the functional index cannot, and Django refuses to start without it
-    # anyway, because USERNAME_FIELD has to be unique (auth.E003).
-    username = models.CharField(
+    # A plain unique index is a case-insensitive one on a column that can only
+    # hold lower case (D48), and Django requires USERNAME_FIELD to be unique
+    # anyway (auth.E003). The validators still accept a capital letter: what
+    # somebody types is normalised, not refused.
+    username = LowercaseCharField(
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
         validators=[
@@ -78,8 +84,8 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
     # null rather than "" for both, against the usual Django advice, because a
     # unique index treats every NULL as distinct and every empty string as the
     # same value: with "" the second account without an email would be refused.
-    email = models.EmailField(blank=True, null=True)  # noqa: DJ001
-    pending_email = models.EmailField(blank=True, null=True)  # noqa: DJ001
+    email = LowercaseEmailField(blank=True, null=True, unique=True)
+    pending_email = LowercaseEmailField(blank=True, null=True)
 
     locale = models.CharField(max_length=5, choices=Locale, default=Locale.ENGLISH)
     units = models.CharField(max_length=8, choices=Units, default=Units.METRIC)
@@ -103,15 +109,23 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         constraints = [
-            # Case-insensitive, or two spellings of one handle become two
-            # two public URLs (D19).
-            models.UniqueConstraint(
-                Lower("username"),
-                name="accounts_user_username_unique_ci",
+            # The field lowercases every write and every lookup, and these
+            # keep the database from believing it (D48). Without them a path
+            # that went around the field — raw SQL, a restored dump — could
+            # store a second account differing only in case, which is the one
+            # thing the whole arrangement exists to prevent. A NULL address
+            # satisfies a CHECK, so the optional fields need no exception.
+            models.CheckConstraint(
+                condition=models.Q(username=Lower("username")),
+                name="accounts_user_username_lowercase",
             ),
-            models.UniqueConstraint(
-                Lower("email"),
-                name="accounts_user_email_unique_ci",
+            models.CheckConstraint(
+                condition=models.Q(email=Lower("email")),
+                name="accounts_user_email_lowercase",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(pending_email=Lower("pending_email")),
+                name="accounts_user_pending_email_lowercase",
             ),
             # The same pattern the validator uses. A serializer protects the
             # path through the API; this protects the data against a management

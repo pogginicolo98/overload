@@ -23,9 +23,9 @@ class UserManager(BaseUserManager["User"]):
     def _create(self, username: str, password: str | None, **extra: Any) -> User:
         if not username:
             raise ValueError("A user must have a username.")
-        email = extra.get("email")
-        if email:
-            extra["email"] = self.normalize_email(email)
+        # No normalising here: the handle and the addresses are lowercased by
+        # their own fields (D48), which also covers the paths that never reach
+        # this manager.
         user = self.model(username=username, **extra)
         # A password of None becomes an unusable one rather than an empty hash,
         # which is what an invited account has (D10) until its owner sets one.

@@ -97,9 +97,14 @@ class TestUniqueness:
                 User.objects.create_user("alex")
 
     def test_the_same_username_in_another_case_is_refused(self) -> None:
-        """Or two spellings of one handle become two accounts with two public URLs."""
+        """Or two spellings of one handle become two accounts with two URLs.
+
+        The plain unique index is enough for this because the column can only
+        hold lower case (D48): "Alex" has already become "alex" by the time it
+        reaches the index.
+        """
         User.objects.create_user("alex")
 
-        with pytest.raises(IntegrityError, match="accounts_user_username_unique_ci"):
+        with pytest.raises(IntegrityError, match="accounts_user_username_key"):
             with transaction.atomic():
                 User.objects.create_user("Alex")

@@ -29,15 +29,17 @@ def test_several_accounts_can_have_no_email() -> None:
 def test_the_same_verified_address_twice_is_refused() -> None:
     User.objects.create_user("alex", email="a@example.com")
 
-    with pytest.raises(IntegrityError, match="accounts_user_email_unique_ci"):
+    with pytest.raises(IntegrityError, match="accounts_user_email_key"):
         with transaction.atomic():
             User.objects.create_user("sam", email="a@example.com")
 
 
 def test_the_same_verified_address_in_another_case_is_refused() -> None:
+    """The whole address is lowered, local part included (D48), so the plain
+    unique index catches this without a functional one."""
     User.objects.create_user("alex", email="Alex@Example.com")
 
-    with pytest.raises(IntegrityError, match="accounts_user_email_unique_ci"):
+    with pytest.raises(IntegrityError, match="accounts_user_email_key"):
         with transaction.atomic():
             User.objects.create_user("sam", email="alex@example.com")
 
