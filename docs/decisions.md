@@ -1468,3 +1468,44 @@ releases. Staying six months behind means not having those.
 - A deliberate review of dependencies stays in the release routine as a
   backstop. Automation reports what changed; it does not decide that the project
   should move.
+
+## D42 — Public for the platform, not yet open to contributions
+
+*2026-08-27*
+
+**Decision.** The repository is public because of what GitHub gives a public
+repository — branch protection through rulesets, unlimited Actions minutes, code
+scanning, secret scanning — and not as an invitation to contribute. There are no
+contributor rules, no `CONTRIBUTING.md` and no issue templates for outsiders,
+and none are owed until the project is worth someone's time. The MIT license of
+D4 stands.
+
+**Why this is a position and not an oversight.** A public repository normally
+signals "help welcome", and answering that signal properly costs attention:
+reviewing patches, explaining decisions, keeping a contribution guide honest.
+That attention is better spent building the thing until it is usable. Being
+explicit about it is also kinder than silence, which lets someone spend an
+evening on a pull request nobody asked for.
+
+**The licensing consequence worth knowing now.** Copyright arises automatically
+and belongs to the author; no registration is involved. Being the sole copyright
+holder is what makes relicensing possible at will — and that freedom ends at the
+first external contribution accepted, because its author holds copyright on
+their patch under whatever license was in force. So the moment to reconsider
+MIT, in favour of AGPL or anything else, is **before accepting the first outside
+pull request**, not when the project feels mature.
+
+**Consequences.**
+
+- Nobody can write to this repository regardless of the license: the owner is
+  the only account with write access, the ruleset of D40 blocks direct pushes
+  even for them, and workflows from a fork's pull request need approval before
+  they run. A license governs what someone may do with a copy; repository
+  permissions govern who may write here. They are unrelated.
+
+- An outside pull request, if one ever arrives, is a decision and not an
+  obligation — and it is also the moment the licensing window closes, so it gets
+  considered as both.
+
+- When the project does open up, contributor rules, a code of conduct and issue
+  templates are written then, with a new entry superseding this one.
