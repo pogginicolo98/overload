@@ -17,4 +17,15 @@ docs/backlog.local.md
 .DS_Store
 Thumbs.db
 
-# Python, Node and mobile ignores are added with the app that needs them.
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# Django's collected static files, produced by a build and never committed
+staticfiles/
+
+# Node and mobile ignores are added with the app that needs them.
