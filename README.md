@@ -41,4 +41,8 @@ body closes the issue, then squash & merge. The full workflow and the naming con
 
 ## License
 
-[MIT](LICENSE).
+[GNU Affero General Public License v3.0 or later](LICENSE) — Copyright © 2026
+Nicolò Poggi.
+
+Anyone may use, study, modify and self-host it. Running a modified version as a
+service for other people means offering them its source.

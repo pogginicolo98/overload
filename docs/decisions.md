@@ -85,6 +85,9 @@ once, so it would need a new API version.
 
 *2026-08-27*
 
+> **Superseded by D43.** The licence is AGPL-3.0-or-later. The consequence noted
+> below — that MIT lets someone host a closed fork — is exactly what was reconsidered.
+
 **Decision.** MIT, with the repository private for now and public later.
 
 **Why.** The intent is that the project can be read, reused and forked freely
@@ -1512,6 +1515,57 @@ pull request**, not when the project feels mature.
 
 - When the project does open up, contributor rules, a code of conduct and issue
   templates are written then, with a new entry superseding this one.
+
+## D43 — AGPL-3.0-or-later
+
+*2026-08-27*
+
+Supersedes D4.
+
+**Decision.** The licence is the GNU Affero General Public License, version 3 or
+later. `LICENSE` carries the plain text so that the platform detects it; the
+copyright notice lives in `README.md`.
+
+**Why the change.** D4 chose MIT and named the trade-off it accepted: someone
+could run a modified Overload as a service without publishing their changes. On
+reflection that is the outcome the author would mind, and AGPL's section 13 is
+the one clause that prevents it — a modified version offered to users over a
+network has to offer them its source. For a self-hosted training log this costs
+nothing: the author runs their own instance and already publishes everything.
+
+**"or later" rather than "only"** so the project is not pinned to a licence
+version forever by someone who will not be tracking licence politics. It is what
+the FSF recommends.
+
+**Consequences.**
+
+- **The running application has to offer its source to the people using it.**
+  This is a product requirement created by the licence, not paperwork: a link to
+  the repository in the interface — a footer, an about screen — satisfies
+  section 13, and it is the kind of thing that is trivial to add now and
+  embarrassing to discover later.
+
+- **Distributing through Apple's App Store becomes impractical.** Apple's terms
+  have long been held to conflict with the GPL family, and AGPL applications are
+  effectively not distributable there. Today this costs nothing: D34 makes the
+  mobile client Android, and D9 distributes it through a self-hosted F-Droid
+  repository. But it closes a door that was already expensive, and if iOS
+  distribution is ever wanted the licence is part of that decision rather than a
+  detail discovered inside it.
+
+- **The stack is compatible.** Django is BSD-3, React and most of the JavaScript
+  libraries are MIT, PostgreSQL has its own permissive licence — all can be
+  combined into an AGPL work. What could not is a GPL-2.0-only dependency, of
+  which there are none; checking this becomes part of adopting a dependency, and
+  § Code standards now says so.
+
+- **No per-file licence headers.** The `LICENSE` file and the notice in the
+  README are the statement. Headers in every source file are the FSF's
+  recommendation and would be noise in a repository with one author; this is a
+  deliberate choice rather than an omission.
+
+- Relicensing remains possible while the author is the sole copyright holder,
+  and D42 records where that window closes.
 
 ## D44 — A pull request title does not carry the issue number
 
