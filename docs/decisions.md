@@ -1587,3 +1587,43 @@ GitHub shows the link from either side.
 **Consequences.** The subject on `master` names the pull request rather than the
 issue, so finding the issue is one click from the commit instead of zero. That
 is the price, and it buys a subject that reads as a sentence.
+
+## D45 — The backend's stack and layout
+
+*2026-08-29*
+
+**Decision.** Python 3.13, Django 5.2 LTS and Django REST Framework. The import
+package is `overload`, under `src/`. Settings are three modules — `base`,
+`local`, `production` — with everything that differs between environments read
+from the environment through `django-environ`. The Django applications are
+`common`, `accounts`, `exercises`, `programs`, `workouts` and `timers`.
+
+**Why an LTS rather than the newest Django.** § Code standards asks for the
+long-term-support line, and this is where it first applies: 5.2 is supported
+into 2028, so for two years the upgrades are security-only. On a project worked
+on in bursts, with weeks of silence in between, a non-LTS line means meeting a
+forced migration on the day you sat down to write a feature. Whether a newer LTS
+exists is checked when the application is scaffolded, not assumed from this
+entry.
+
+**Why `src/`.** Without it the package is importable from the working directory,
+so the test suite can pass against the source tree while the installed package
+is broken — a misconfigured `pyproject.toml` stays invisible until something
+else installs it. With `src/`, the only way to import `overload` is to have
+installed it, so the tests exercise what will actually ship.
+
+**Why `django-environ`** rather than reading `os.environ` by hand or adding a
+settings framework: it is what the ecosystem already uses, it adds no concepts,
+and it is the boring option § Code standards asks for.
+
+**A trap worth more than the rest of this entry.** The application holding
+workout sessions **cannot be called `sessions`**: the label collides with
+`django.contrib.sessions` and Django refuses to start with an error that talks
+about something else entirely. Hence `workouts`, which also agrees with the
+naming already used elsewhere — the model `WorkoutSession` and the endpoint
+`/api/v1/workout-sessions/`.
+
+**Where this lands.** When `apps/server` is created it brings its own
+`AGENTS.md`, as § Adding to this repo requires, carrying the commands, the exact
+pinned versions, the test layout and the conventions. This entry keeps the
+reasoning, which is the part an `AGENTS.md` should not have to repeat.
