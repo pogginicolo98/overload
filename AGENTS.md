@@ -321,12 +321,22 @@ The default branch is `master`. Work is tracked in GitHub Issues.
 
 1. Branch from `master`: `<category>/<issue-number>-<short-slug>`, where category
    is `bug`, `feature`, or `improvement` — e.g. `feature/42-rir-tracking`.
-2. Open a PR titled `#<issue> <issue title>`, with `Closes #<issue>` in the body.
+2. Open a PR whose title is the sentence describing the change, with
+   `Closes #<issue>` in the body.
 3. Self-review, then **squash & merge** and delete the branch.
+
+An issue is assigned to whoever will do it; a pull request is not, since it already
+has an author. The assignee is not there to say who is responsible — with one
+developer that is never in doubt — but because the "assigned to you" views are how
+work is found again from outside the repository.
 
 Squashing means the history on `master` is one commit per issue, and the PR title
 is the message that survives — so write it as a sentence describing the change,
-not as a summary of the diff. The commits inside the branch are not wasted work
+not as a summary of the diff. It does not carry the issue number: GitHub appends
+the pull request's own number to the squashed subject, and a title that also
+opened with the issue number left two numbers in the log for a reader to
+disentangle. The issue is reached through `Closes` in the body, which links the
+two in both directions. The commits inside the branch are not wasted work
 for being squashed away: they are what makes the change reviewable and what lets a
 mistake be dropped before the merge, and § Rules for agents says how to write
 them. If a branch ever contains two changes that both deserve to be found later,

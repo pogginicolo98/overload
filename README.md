@@ -36,8 +36,8 @@ with its own setup instructions.
 ## Contributing
 
 Work is tracked in GitHub Issues: branch from `master` as
-`<category>/<issue>-<slug>`, open a PR titled `#<issue> <issue title>`, then
-squash & merge. The full workflow and the naming conventions are in `AGENTS.md`.
+`<category>/<issue>-<slug>`, open a PR whose title describes the change and whose
+body closes the issue, then squash & merge. The full workflow and the naming conventions are in `AGENTS.md`.
 
 ## License
 
