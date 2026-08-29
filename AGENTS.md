@@ -17,9 +17,10 @@ timers that belong next to that data instead of in a separate app.
 
 It is used mostly from a phone, so the web UI is mobile-first and native apps are
 planned on the same backend. It is built for its author first, then for a small
-group of friends: each person gets their own account and their own set of enabled
-features, so a feature is expected to be a per-profile toggle rather than
-something everyone gets.
+group of friends: each person gets their own account, and everything in it is
+theirs alone. What differs between two people is their data and the preferences
+on their profile, not the set of features they are given — there are no
+per-profile feature flags, and D12 says why.
 
 Correctness and history matter more than breadth of features. The reason the
 product exists is being able to look back at what was actually done, and how it
