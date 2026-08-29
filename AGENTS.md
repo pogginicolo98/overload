@@ -64,7 +64,10 @@ scaffold is a claim about the project that nobody has made.
   conventions, how its tests run) and a `CLAUDE.md` importing it, plus a row in the
   table above and in `README.md`. Language-level naming — Python and Django,
   TypeScript and React — belongs in that file, next to the code it governs, not
-  here.
+  here. **Its stack is already decided**: read `docs/decisions.md` before
+  scaffolding one — D45 for `apps/server`, D46 for `apps/web`, D34 for
+  `apps/mobile` — and write the commands and pinned versions into the new
+  `AGENTS.md`, leaving the reasoning where it is.
 - **A decision with a trade-off** gets an entry in `docs/decisions.md`, in the
   same change that acts on it.
 - **Anything else** — CI, a PR template, agent permissions, a dependency policy,
