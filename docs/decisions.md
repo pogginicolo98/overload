@@ -1727,3 +1727,64 @@ resolve upward.
 - **What would overturn this:** a dependency the project needs that publishes no
   wheel for 3.14. The answer then is not a retreat to 3.13 — which will be older
   still — but a look at whether that dependency is the right one.
+
+## D48 — Usernames and email addresses are stored in lower case
+
+*2026-08-29*
+
+Amends D19, and the `User` row of the table in D22. Both enforced
+case-insensitivity with a functional unique index over the value as it was
+typed; the value as typed is what changes here.
+
+**Decision.** `username`, `email` and `pending_email` are lowercased on their
+way into the database and stored that way. Uniqueness is then an ordinary
+unique index on the column, and a `CHECK` refuses any row whose value is not
+already lower case. The `LOWER(...)` unique indexes are withdrawn.
+
+**Why.** D19 and D22 asked the right question — `Alex` and `alex` must not
+become two accounts with two public URLs — and answered it by leaving both
+spellings storable and forbidding the collision. Storing one spelling answers it
+one step earlier: there is only ever one form of a handle, so nothing downstream
+has to remember to compare case-insensitively.
+
+That "nothing downstream" is the concrete gain rather than a tidiness argument,
+because something downstream had already forgotten. Django's `ModelBackend`
+fetches a user with an exact match, so under the previous design a person could
+have failed to sign in with their own handle in the wrong case, while the
+database went on treating the two as one account. Every future lookup was
+another chance to make the same mistake, and each one would have looked correct
+in review.
+
+**What is given up, and where it already went.** The capitalisation someone
+chose. `AlexSmith` comes back as `alexsmith`, and a handle in a shared URL loses
+the shape its owner gave it. That cost was already paid: D19 separates the
+handle from `display_name` precisely so that the name a person wants shown is
+not the same string as the one that has to be unique and URL-safe. Nothing
+normalises `display_name`.
+
+**Where the lowercasing happens, and why not in the obvious place.** In the
+field — `LowercaseCharField` and `LowercaseEmailField` in `common` — rather than
+in the manager or a serializer. The field normalises in `pre_save`, so every
+write is covered including `objects.create()` and `bulk_create()`, and in
+`get_prep_value`, so a lookup is normalised too and `filter(username="Alex")`
+finds `alex`. Normalising in the manager would leave both of those outside it,
+which is the same gap D22 exists to close.
+
+**Consequences.**
+
+- The database holds the invariant rather than trusting the convention:
+  `CHECK (username = LOWER(username))`, and the same for both address fields. A
+  path that writes a capital letter fails loudly instead of quietly creating a
+  second account.
+- Two indexes leave the user table. A plain unique index on a column that can
+  only hold lower case *is* a case-insensitive one.
+- **The local part of an email address is case-sensitive in RFC 5321, and this
+  treats it as if it were not.** Every mail provider in practice does the same,
+  and D19 had already decided that two addresses differing only in case are one
+  address. This only moves where that is decided, from the index to the column.
+- A lookup normalises its argument, which is deliberate and is the point, but it
+  does mean `filter(username__contains="A")` searches for `a`. On a column that
+  cannot contain a capital letter that is the only useful reading.
+- Nothing is deployed and no row exists, so this belongs in the first migration
+  rather than in one that alters it. D19's warning is about `AUTH_USER_MODEL`
+  and the primary key, neither of which moves.
