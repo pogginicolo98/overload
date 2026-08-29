@@ -35,10 +35,20 @@ with its own setup instructions.
 
 ## Contributing
 
-Work is tracked in GitHub Issues: branch from `master` as
-`<category>/<issue>-<slug>`, open a PR whose title describes the change and whose
-body closes the issue, then squash & merge. The full workflow and the naming conventions are in `AGENTS.md`.
+**This is a personal project and is not looking for contributions yet.** It is
+public for what a public repository gets from the platform, not as an invitation —
+so please don't spend an evening on a pull request nobody asked for. That will
+change when the project is worth someone else's time.
+
+The workflow it follows internally: work is tracked in GitHub Issues; branch from
+`master` as `<category>/<issue>-<slug>`, open a PR whose title describes the change
+and whose body closes the issue, then squash & merge. The full workflow and the
+naming conventions are in `AGENTS.md`.
 
 ## License
 
-[MIT](LICENSE).
+[GNU Affero General Public License v3.0 or later](LICENSE) — Copyright © 2026
+Nicolò Poggi.
+
+Anyone may use, study, modify and self-host it. Running a modified version as a
+service for other people means offering them its source.

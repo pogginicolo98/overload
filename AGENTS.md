@@ -33,7 +33,7 @@ Everything that exists today:
 | -------------------------------- | --------------------------------------------------- |
 | `AGENTS.md`, `CLAUDE.md`         | this file, and the three-line import of it          |
 | `README.md`                      | the human entry point                               |
-| `LICENSE`                        | MIT                                                 |
+| `LICENSE`                        | AGPL-3.0-or-later                                   |
 | `docs/decisions.md`              | why the project is set up this way — append-only    |
 | `docs/domain-model.md`           | the shape of the data and the invariants it keeps   |
 | `docs/backlog.md`                | project work parked for later, committed            |
@@ -154,10 +154,11 @@ but it does need the reason it is the right line.
   questions already answered somewhere.
 - **Adopting a dependency is a decision, not a detail.** Before adding one, look
   at whether it is actively maintained, how many people depend on it, whether it
-  rests on a single maintainer, and how large a transitive tree it drags in.
-  Every dependency is code this project ships and an avenue into it (§
-  Security). A well-established library for a hard problem is a good trade; a
-  package that saves ten lines is not.
+  rests on a single maintainer, how large a transitive tree it drags in, and
+  whether its licence can be combined with this project's. Every dependency is
+  code this project ships and an avenue into it (§ Security). A well-established
+  library for a hard problem is a good trade; a package that saves ten lines is
+  not.
 - **Don't add a dependency for something the stack already does.**
 
 ### When a better standard turns up
