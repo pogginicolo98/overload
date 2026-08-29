@@ -1479,6 +1479,9 @@ releases. Staying six months behind means not having those.
 
 *2026-08-29*
 
+> **Amended by D43** on one point: the licence is AGPL-3.0-or-later, not MIT.
+> The position on contributions below stands.
+
 **Decision.** The repository is public because of what GitHub gives a public
 repository — branch protection through rulesets, unlimited Actions minutes, code
 scanning, secret scanning — and not as an invitation to contribute. There are no

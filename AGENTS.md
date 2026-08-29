@@ -17,9 +17,10 @@ timers that belong next to that data instead of in a separate app.
 
 It is used mostly from a phone, so the web UI is mobile-first and native apps are
 planned on the same backend. It is built for its author first, then for a small
-group of friends: each person gets their own account and their own set of enabled
-features, so a feature is expected to be a per-profile toggle rather than
-something everyone gets.
+group of friends: each person gets their own account, and everything in it is
+theirs alone. What differs between two people is their data and the preferences
+on their profile, not the set of features they are given — there are no
+per-profile feature flags, and D12 says why.
 
 Correctness and history matter more than breadth of features. The reason the
 product exists is being able to look back at what was actually done, and how it
@@ -29,16 +30,17 @@ progressed.
 
 Everything that exists today:
 
-| Path                             | What                                                |
-| -------------------------------- | --------------------------------------------------- |
-| `AGENTS.md`, `CLAUDE.md`         | this file, and the three-line import of it          |
-| `README.md`                      | the human entry point                               |
-| `LICENSE`                        | AGPL-3.0-or-later                                   |
-| `docs/decisions.md`              | why the project is set up this way — append-only    |
-| `docs/domain-model.md`           | the shape of the data and the invariants it keeps   |
-| `docs/backlog.md`                | project work parked for later, committed            |
-| `docs/backlog.local.template.md` | template for the personal backlog, which is ignored |
-| `.gitignore`, `.editorconfig`    | the two rules that apply before any code exists     |
+| Path                               | What                                                |
+| ---------------------------------- | --------------------------------------------------- |
+| `AGENTS.md`, `CLAUDE.md`           | this file, and the three-line import of it          |
+| `README.md`                        | the human entry point                               |
+| `LICENSE`                          | AGPL-3.0-or-later                                   |
+| `docs/decisions.md`                | why the project is set up this way — append-only    |
+| `docs/domain-model.md`             | the shape of the data and the invariants it keeps   |
+| `docs/backlog.md`                  | project work parked for later, committed            |
+| `docs/backlog.local.template.md`   | template for the personal backlog, which is ignored |
+| `.github/pull_request_template.md` | what a pull request body has to answer              |
+| `.gitignore`, `.editorconfig`      | the two rules that apply before any code exists     |
 
 And the layout agreed for what gets built, so that the first thing written lands
 in the right place:

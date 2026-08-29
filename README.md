@@ -3,7 +3,7 @@
 A training suite for the gym. It tracks workouts — sessions, exercises, sets,
 load, reps, RIR — and runs the exercise and rest timers that belong next to that
 data. Built for its author and a small group of friends, each with their own
-account and their own set of enabled features. It is used mostly from a phone, so
+account and their own private training log. It is used mostly from a phone, so
 the web UI is mobile-first and native apps are planned on the same backend.
 
 > **Status: no code yet.** This repository currently holds the decisions that
