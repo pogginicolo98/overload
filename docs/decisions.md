@@ -1674,3 +1674,56 @@ long-term-support lines § Code standards asks for — Node's LTS included.
 **Where this lands.** When `apps/web` is created it brings its own `AGENTS.md`
 with the commands, the pinned versions, the folder layout and the definition of
 done. This entry keeps the reasoning behind each pick.
+
+## D47 — Python 3.14, and UUIDv7 from the standard library
+
+*2026-08-29*
+
+Amends D45 on the Python version. The rest of D45 stands, Django 5.2 LTS
+included — the check that entry asks for was carried out and is recorded below.
+
+**Decision.** The backend runs Python 3.14, not the 3.13 D45 recorded. UUIDv7,
+which D19 requires for every primary key, comes from `uuid.uuid7()` in the
+standard library: the project adopts no dependency and writes no helper of its
+own for it.
+
+**Why the version moved.** D45 named 3.13 before anything was installed, and
+scaffolding the application is when a version pin gets checked rather than
+inherited. The check changed the answer for one concrete reason: `uuid.uuid7()`
+entered the standard library in 3.14. On 3.13, every primary key in the product
+would have needed either a third-party package for a single function or fifteen
+lines of RFC 9562 implemented here, with tests of its own for the version and
+variant bits and for monotonicity. Neither is expensive, and both are avoidable
+— § Code standards says not to add a dependency for what the stack already does,
+and the least code is the code that is not written.
+
+**Why this is not the reckless version of that argument.** The instinct
+§ Code standards encodes — prefer the widely used option, because other people
+have already found its bugs — was checked rather than assumed:
+
+- Django 5.2 LTS has declared support for Python 3.14 since 5.2.8, released
+  2025-11-05, so the support is nine months old rather than new.
+- The whole dependency set resolves and installs from binary wheels on 3.14:
+  psycopg 3, argon2-cffi — whose bindings ship abi3 wheels declaring 3.14 and
+  3.15 — django-environ, pytest, ruff, mypy and django-stubs.
+- DRF and drf-spectacular declare 3.14 too. They are checked here although D26
+  defers them to the first endpoint, because finding that gap after the first
+  migration is written would be an expensive place to find it.
+- `python:3.14.7-slim` exists, so D35's pinned base image is available.
+
+**And the Django check D45 asked for.** 5.2 is still the current long-term
+support line: 5.2.17 at the time of writing. 6.0 and 6.1 are not LTS releases;
+the next one is 6.2, due April 2027. D45's choice is unchanged and is pinned as
+it stands, bounded to the 5.2 line in `pyproject.toml` rather than left to
+resolve upward.
+
+**Consequences.**
+
+- Python 3.14 reaches end of life in October 2030 against 3.13's October 2029.
+  That matters more than a year sounds: it covers the whole life of Django 6.2
+  LTS instead of ending inside it, so the two migrations do not collide.
+- The interpreter is managed by uv and pinned in `apps/server/.python-version`,
+  not taken from the machine.
+- **What would overturn this:** a dependency the project needs that publishes no
+  wheel for 3.14. The answer then is not a retreat to 3.13 — which will be older
+  still — but a look at whether that dependency is the right one.
