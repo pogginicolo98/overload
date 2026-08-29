@@ -56,12 +56,21 @@ select = [
     "DJ",   # Django-specific checks
     "S",    # bandit: security is a priority, so it is a lint rule too
     "RUF",
+    # Required in tests only — see the per-file ignores below.
+    "D102", # missing docstring in a public method
+    "D103", # missing docstring in a public function
 ]
 
 [tool.ruff.lint.per-file-ignores]
 # assert is how a test states its expectation, and a password in a test is a
 # fixture rather than a leaked credential.
 "tests/*" = ["S101", "S105", "S106"]
+# The docstring rules are selected for the tests, where a docstring says what
+# the test proves and is the only place that says it. Everywhere else they stay
+# off: § Code standards asks for one where it earns its place, and a rule
+# demanding one everywhere buys "Create a user." on create_user.
+"src/*" = ["D102", "D103"]
+"manage.py" = ["D102", "D103"]
 # RUF012 wants ClassVar on every mutable class attribute. A Django Meta is a
 # declaration read once when the class is built, not state anything mutates, and
 # annotating each option would make every model read unlike every Django model

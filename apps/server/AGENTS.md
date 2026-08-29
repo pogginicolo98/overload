@@ -120,6 +120,14 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
   they cover. A test is named as a sentence about behaviour —
   `test_a_rest_longer_than_the_bound_is_refused`, not `test_rest_1`. They run
   against the `local` settings; there is deliberately no fourth settings module.
+- **Every test carries a docstring**, and ruff enforces it (`D102`, `D103`).
+  A docstring rather than a `#` comment because it is the Python convention and
+  because pytest, an IDE and `--verbose` all read it, while a comment above the
+  `def` is visible to nothing. It says **what the test proves and why that
+  matters** — the name already says what it does, so a docstring repeating the
+  name is worse than none. One line where one line is enough; a paragraph where
+  the reason is the interesting part. The module docstring carries what the
+  whole file is about, so no test has to repeat it.
 - **Migrations are excluded from lint but not from formatting.** `makemigrations`
   writes code that our rules would reject, and editing generated code by hand is
   worse than not linting it. Run `ruff format` after generating one, so the next

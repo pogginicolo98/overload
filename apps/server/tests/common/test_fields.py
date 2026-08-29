@@ -29,6 +29,11 @@ NOT_LOWER_CASE = {
 
 
 def test_a_value_typed_with_capitals_is_stored_lower_case() -> None:
+    """The column holds one spelling of a handle, not two (D48).
+
+    Read straight out of the database rather than off the instance, so
+    that a value normalised only in Python could not pass this.
+    """
     User.objects.create_user("Alex")
 
     assert User.objects.values_list("username", flat=True).get() == "alex"
@@ -99,6 +104,11 @@ class TestTheDatabaseKeepsTheInvariantItself:
     def test_refuses_a_value_that_is_not_lower_case(
         self, constraint: str, user: User
     ) -> None:
+        """Each column names the constraint that turned it down.
+
+        Matching the constraint name rather than just the exception is
+        what keeps this from passing on some unrelated violation.
+        """
         with pytest.raises(IntegrityError, match=constraint):
             with transaction.atomic(), connection.cursor() as cursor:
                 cursor.execute(NOT_LOWER_CASE[constraint], [str(user.id)])

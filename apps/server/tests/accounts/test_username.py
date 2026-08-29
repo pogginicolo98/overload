@@ -36,6 +36,7 @@ def validate(username: str) -> None:
     ],
 )
 def test_accepts(username: str) -> None:
+    """Handles that have to work: the shortest one, both separators, a digit."""
     validate(username)
 
 
@@ -63,6 +64,10 @@ def test_accepts(username: str) -> None:
     ],
 )
 def test_refuses(username: str, code: str) -> None:
+    """Each rejection reports the code a client will translate, not the
+    sentence, because the code is the part of the contract that is stable
+    (§ Localization). Asserting on the message would tie the suite to copy.
+    """
     with pytest.raises(ValidationError) as raised:
         validate(username)
 
@@ -75,11 +80,17 @@ class TestTheDatabaseRefusesWhatValidationWouldHave:
     """Each of these writes goes around the validators on purpose."""
 
     def test_a_malformed_username(self) -> None:
+        """A leading separator gets through no validator, so the constraint is
+        what stops a management command or an import script writing it.
+        """
         with pytest.raises(IntegrityError, match="accounts_user_username_format"):
             with transaction.atomic():
                 User.objects.create(username="_alex")
 
     def test_two_dots_in_a_row(self) -> None:
+        """Held by its own constraint rather than by the format pattern, so that
+        the two failures stay distinguishable to whoever is reading a log.
+        """
         with pytest.raises(
             IntegrityError, match="accounts_user_username_no_consecutive_dots"
         ):
@@ -90,6 +101,7 @@ class TestTheDatabaseRefusesWhatValidationWouldHave:
 @pytest.mark.django_db
 class TestUniqueness:
     def test_the_same_username_twice_is_refused(self) -> None:
+        """The obvious half of uniqueness, and the one an index gives for free."""
         User.objects.create_user("alex")
 
         with pytest.raises(IntegrityError):

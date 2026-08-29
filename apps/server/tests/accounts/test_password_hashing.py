@@ -18,6 +18,9 @@ def test_a_password_is_hashed_with_argon2id(user: User) -> None:
 
 
 def test_a_password_hashed_by_an_older_scheme_still_verifies() -> None:
+    """PBKDF2 stays in the list behind Argon2id, so an existing hash keeps
+    working instead of locking its owner out on the day the list changed.
+    """
     user = User.objects.create_user("alex")
     user.password = make_password(PASSWORD, hasher="pbkdf2_sha256")
     user.save()

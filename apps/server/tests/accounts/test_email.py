@@ -27,6 +27,9 @@ def test_several_accounts_can_have_no_email() -> None:
 
 
 def test_the_same_verified_address_twice_is_refused() -> None:
+    """A verified address identifies one account, since D20 lets it stand in
+    for the username when signing in.
+    """
     User.objects.create_user("alex", email="a@example.com")
 
     with pytest.raises(IntegrityError, match="accounts_user_email_key"):

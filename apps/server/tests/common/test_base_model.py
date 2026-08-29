@@ -15,6 +15,10 @@ pytestmark = pytest.mark.django_db
 
 
 def test_primary_key_is_a_uuid_version_7(user: User) -> None:
+    """Not version 4: the key reaches shared URLs and API payloads, and a
+    sequential integer would tell everyone how many people use the
+    instance (D19).
+    """
     assert user.id.version == 7
 
 
@@ -26,16 +30,25 @@ def test_keys_sort_in_the_order_the_rows_were_created() -> None:
 
 
 def test_timestamps_are_set_when_the_row_is_created(user: User) -> None:
+    """Both are written by the database's clock on insert, so a row can
+    always say when it appeared without anyone remembering to set it.
+    """
     assert user.created_at is not None
     assert user.updated_at is not None
     assert user.updated_at - user.created_at < dt.timedelta(seconds=1)
 
 
 def test_version_starts_at_one(user: User) -> None:
+    """A row that has been written once is at version one, so the first ETag
+    a client ever sees is not a special case.
+    """
     assert user.version == 1
 
 
 def test_version_counts_each_write(user: User) -> None:
+    """Every save moves it, which is what lets a stale write be recognised as
+    stale rather than merely different.
+    """
     user.display_name = "Alex"
     user.save()
     assert user.version == 2
@@ -76,6 +89,7 @@ def test_updated_at_moves_on_a_write_that_names_its_fields(user: User) -> None:
 
 
 def test_created_at_does_not_move_when_the_row_is_updated(user: User) -> None:
+    """Correcting a session months later must not make it look recent."""
     created = user.created_at
 
     user.display_name = "Alex"
