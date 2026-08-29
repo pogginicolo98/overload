@@ -325,6 +325,11 @@ The default branch is `master`. Work is tracked in GitHub Issues.
    `Closes #<issue>` in the body.
 3. Self-review, then **squash & merge** and delete the branch.
 
+An issue is assigned to whoever will do it; a pull request is not, since it already
+has an author. The assignee is not there to say who is responsible — with one
+developer that is never in doubt — but because the "assigned to you" views are how
+work is found again from outside the repository.
+
 Squashing means the history on `master` is one commit per issue, and the PR title
 is the message that survives — so write it as a sentence describing the change,
 not as a summary of the diff. It does not carry the issue number: GitHub appends
