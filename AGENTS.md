@@ -388,8 +388,9 @@ that is a sign it should have been two PRs.
     fit.
   - **Never a commit that does not work.** No broken intermediate state that a
     later commit repairs.
-  - Commit on the branch for the work. Nothing goes straight onto `master` except
-    the repository's own setup.
+  - Commit on the branch for the work. Nothing goes straight onto `master`: the
+    ruleset on the repository refuses a direct push from anyone, including the
+    owner, and that is deliberate.
 - **Prose wraps at about 80 columns.** Markdown here — this file, the documents,
   a PR body — is written to wrap so that a diff shows the sentence that changed
   instead of a whole reflowed paragraph. Don't count characters, and don't reflow
