@@ -9,14 +9,14 @@ pytestmark = pytest.mark.django_db
 
 def test_an_account_with_no_display_name_shows_its_username(user: User) -> None:
     assert user.display_name == ""
-    assert str(user) == "nicolo"
+    assert str(user) == "alex"
 
 
 def test_a_display_name_is_what_gets_shown(user: User) -> None:
-    user.display_name = "Nicolò"
+    user.display_name = "Alex"
     user.save()
 
-    assert str(user) == "Nicolò"
+    assert str(user) == "Alex"
 
 
 def test_a_new_account_starts_with_the_default_preferences(user: User) -> None:

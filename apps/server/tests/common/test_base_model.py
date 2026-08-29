@@ -36,11 +36,11 @@ def test_version_starts_at_one(user: User) -> None:
 
 
 def test_version_counts_each_write(user: User) -> None:
-    user.display_name = "Nicolò"
+    user.display_name = "Alex"
     user.save()
     assert user.version == 2
 
-    user.display_name = "Nicolò P."
+    user.display_name = "Alex Doe"
     user.save()
     assert user.version == 3
 
@@ -56,19 +56,19 @@ def test_version_is_a_number_after_saving_not_an_expression(user: User) -> None:
 
 def test_version_counts_a_write_that_names_its_fields(user: User) -> None:
     """update_fields must be widened, or the increment is silently skipped."""
-    user.display_name = "Nicolò"
+    user.display_name = "Alex"
     user.save(update_fields=["display_name"])
 
     user.refresh_from_db()
     assert user.version == 2
-    assert user.display_name == "Nicolò"
+    assert user.display_name == "Alex"
 
 
 def test_updated_at_moves_on_a_write_that_names_its_fields(user: User) -> None:
     """auto_now only fires for a field being saved, so it has to be added too."""
     before = user.updated_at
 
-    user.display_name = "Nicolò"
+    user.display_name = "Alex"
     user.save(update_fields=["display_name"])
 
     user.refresh_from_db()
@@ -78,7 +78,7 @@ def test_updated_at_moves_on_a_write_that_names_its_fields(user: User) -> None:
 def test_created_at_does_not_move_when_the_row_is_updated(user: User) -> None:
     created = user.created_at
 
-    user.display_name = "Nicolò"
+    user.display_name = "Alex"
     user.save()
 
     user.refresh_from_db()

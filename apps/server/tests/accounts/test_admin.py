@@ -27,7 +27,7 @@ def test_the_list_of_users_opens(signed_in: Client, user: User) -> None:
     response = signed_in.get("/admin/accounts/user/")
 
     assert response.status_code == 200
-    assert b"nicolo" in response.content
+    assert b"alex" in response.content
 
 
 def test_an_existing_user_opens(signed_in: Client, user: User) -> None:

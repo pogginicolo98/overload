@@ -168,8 +168,9 @@ the thing that needs it.
 - **The session lifetime and cookie policy of D18 and D20** — a year, refreshed
   on use — with the web client. Until then the admin runs on Django's default
   two weeks, which is the safer of the two for the only account that exists.
-- **A case-insensitive sign-in.** The database treats `nicolo` and `Nicolo` as
-  one account, but `ModelBackend` looks a user up with an exact match, so as
+- **A case-insensitive sign-in.** The database treats two spellings of one
+  handle as one account, but `ModelBackend` looks a user up with an exact
+  match, so as
   things stand somebody could fail to sign in with their own handle in the wrong
   case. Nothing signs in yet; the authentication backend built for D20 has to
   handle this, and D20 also requires it to accept a verified email in place of

@@ -18,7 +18,7 @@ def test_a_password_is_hashed_with_argon2id(user: User) -> None:
 
 
 def test_a_password_hashed_by_an_older_scheme_still_verifies() -> None:
-    user = User.objects.create_user("nicolo")
+    user = User.objects.create_user("alex")
     user.password = make_password(PASSWORD, hasher="pbkdf2_sha256")
     user.save()
 
@@ -29,7 +29,7 @@ def test_an_older_hash_is_replaced_the_next_time_it_is_used() -> None:
     """This is what "kept behind it" buys: nobody has to migrate anything, and
     a password stops being stored under the weaker scheme the first time its
     owner signs in."""
-    user = User.objects.create_user("nicolo")
+    user = User.objects.create_user("alex")
     user.password = make_password(PASSWORD, hasher="pbkdf2_sha256")
     user.save()
     assert user.password.startswith("pbkdf2_sha256$")

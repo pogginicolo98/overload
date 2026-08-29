@@ -17,7 +17,7 @@ pytestmark = pytest.mark.django_db
 
 def create(**fields: object) -> User:
     with transaction.atomic():
-        return User.objects.create(username="nicolo", **fields)
+        return User.objects.create(username="alex", **fields)
 
 
 def test_a_rest_longer_than_the_bound_is_refused() -> None:

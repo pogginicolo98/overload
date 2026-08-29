@@ -10,4 +10,4 @@ PASSWORD = "an-ordinary-passphrase-42"
 @pytest.fixture
 def user(db: None) -> User:
     """A saved, ordinary account."""
-    return User.objects.create_user("nicolo", PASSWORD)
+    return User.objects.create_user("alex", PASSWORD)

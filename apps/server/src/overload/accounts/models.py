@@ -103,7 +103,7 @@ class User(BaseModel, AbstractBaseUser, PermissionsMixin):
 
     class Meta:
         constraints = [
-            # Case-insensitive, or Nicolo and nicolo become two accounts with
+            # Case-insensitive, or two spellings of one handle become two
             # two public URLs (D19).
             models.UniqueConstraint(
                 Lower("username"),

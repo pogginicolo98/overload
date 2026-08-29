@@ -204,6 +204,14 @@ gets built as much as to how it is written.
   test, in a log line or in an error message. If one is ever committed, it is
   compromised: rotate it, don't just remove the line.
 - **Do not log personal data.** Identifiers, not content.
+- **Sample data is invented, never real.** A handle, a name, an address, a body
+  weight, a workout — anything written into a test, a fixture, an example, a
+  document or a commit message is made up. Not the developer's own details, not
+  a friend's, not a real email address. This repository is public, and a detail
+  put somewhere to make an example feel concrete is a detail published on
+  purpose; the person who wrote it is rarely the one who notices later. Use
+  `example.com` and its siblings for addresses, which is what RFC 2606 reserved
+  them for.
 - **Keep dependencies current**, and treat an advisory as work, not noise.
 - **An enabled code path with no consumer is attack surface without benefit.** An
   authentication route, an endpoint or a permission that nothing uses yet is still

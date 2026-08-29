@@ -24,12 +24,12 @@ def validate(username: str) -> None:
 @pytest.mark.parametrize(
     "username",
     [
-        "nicolo",
+        "alex",
         "ab",
         "a1",
-        "nicolo.poggi",
-        "nicolo_poggi",
-        "nicolo-poggi",
+        "alex.doe",
+        "alex_doe",
+        "alex-doe",
         "n1c0l0",
         "a.b-c_d",
         "A" * 30,
@@ -44,18 +44,18 @@ def test_accepts(username: str) -> None:
     [
         ("", "blank"),
         ("a", "username_invalid"),
-        ("_nicolo", "username_invalid"),
-        ("nicolo_", "username_invalid"),
-        (".nicolo", "username_invalid"),
-        ("nicolo.", "username_invalid"),
-        ("-nicolo", "username_invalid"),
-        ("nicolo-", "username_invalid"),
-        ("nico lo", "username_invalid"),
-        ("nicolo!", "username_invalid"),
-        ("nicol\u00f2", "username_invalid"),  # o with a grave accent
-        ("nic\u043elo", "username_invalid"),  # Cyrillic o, which renders as Latin
+        ("_alex", "username_invalid"),
+        ("alex_", "username_invalid"),
+        (".alex", "username_invalid"),
+        ("alex.", "username_invalid"),
+        ("-alex", "username_invalid"),
+        ("alex-", "username_invalid"),
+        ("al ex", "username_invalid"),
+        ("alex!", "username_invalid"),
+        ("caf\u00e9", "username_invalid"),  # e with an acute accent
+        ("al\u0435x", "username_invalid"),  # Cyrillic e, which renders as Latin
         ("a" * 31, "max_length"),
-        ("nico..lo", "username_consecutive_dots"),
+        ("al..ex", "username_consecutive_dots"),
         ("admin", "username_reserved"),
         ("API", "username_reserved"),
         ("Me", "username_reserved"),
@@ -77,29 +77,29 @@ class TestTheDatabaseRefusesWhatValidationWouldHave:
     def test_a_malformed_username(self) -> None:
         with pytest.raises(IntegrityError, match="accounts_user_username_format"):
             with transaction.atomic():
-                User.objects.create(username="_nicolo")
+                User.objects.create(username="_alex")
 
     def test_two_dots_in_a_row(self) -> None:
         with pytest.raises(
             IntegrityError, match="accounts_user_username_no_consecutive_dots"
         ):
             with transaction.atomic():
-                User.objects.create(username="nico..lo")
+                User.objects.create(username="al..ex")
 
 
 @pytest.mark.django_db
 class TestUniqueness:
     def test_the_same_username_twice_is_refused(self) -> None:
-        User.objects.create_user("nicolo")
+        User.objects.create_user("alex")
 
         with pytest.raises(IntegrityError):
             with transaction.atomic():
-                User.objects.create_user("nicolo")
+                User.objects.create_user("alex")
 
     def test_the_same_username_in_another_case_is_refused(self) -> None:
-        """Or Nicolo and nicolo become two accounts with two public URLs."""
-        User.objects.create_user("nicolo")
+        """Or two spellings of one handle become two accounts with two public URLs."""
+        User.objects.create_user("alex")
 
         with pytest.raises(IntegrityError, match="accounts_user_username_unique_ci"):
             with transaction.atomic():
-                User.objects.create_user("Nicolo")
+                User.objects.create_user("Alex")
