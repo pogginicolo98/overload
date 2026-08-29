@@ -101,6 +101,9 @@ only copyright holder, and gets harder with each outside contribution.
 
 *2026-08-27*
 
+> **Amended by D44** on one point: a pull request title no longer carries the issue
+> number. Everything else below stands.
+
 **Decision.** The default branch stays `master` as GitHub created it. Work is
 tracked in GitHub Issues; branches are `<category>/<issue>-<slug>` with category
 `bug`, `feature` or `improvement`; PRs are titled `#<issue> <issue title>` and
@@ -1509,3 +1512,24 @@ pull request**, not when the project feels mature.
 
 - When the project does open up, contributor rules, a code of conduct and issue
   templates are written then, with a new entry superseding this one.
+
+## D44 — A pull request title does not carry the issue number
+
+*2026-08-29*
+
+Amends D5.
+
+**Decision.** A pull request is titled with the sentence describing the change,
+and nothing else. The issue is linked by `Closes #<issue>` in the body.
+
+**Why.** D5 asked for `#<issue> <issue title>`, and GitHub appends the pull
+request's own number to the squashed subject. The first merge under this
+workflow produced `#1 Write down the rules and policies settled while setting up
+the repository (#2)` — two numbers, one of which a reader has to identify by
+elimination a year later. Dropping the prefix gives `Title (#2)`, and nothing is
+lost: `Closes` links the issue and the pull request in both directions, and
+GitHub shows the link from either side.
+
+**Consequences.** The subject on `master` names the pull request rather than the
+issue, so finding the issue is one click from the commit instead of zero. That
+is the price, and it buys a subject that reads as a sentence.
