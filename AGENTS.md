@@ -43,11 +43,11 @@ Everything that exists today:
 And the layout agreed for what gets built, so that the first thing written lands
 in the right place:
 
-| Path          | What                        | Stack              |
-| ------------- | --------------------------- | ------------------ |
-| `apps/server` | backend REST API            | Django + DRF       |
-| `apps/web`    | web UI, mobile-first        | React + TypeScript |
-| `apps/mobile` | Android app, built second   | React Native       |
+| Path          | What                      | Stack              |
+| ------------- | ------------------------- | ------------------ |
+| `apps/server` | backend REST API          | Django + DRF       |
+| `apps/web`    | web UI, mobile-first      | React + TypeScript |
+| `apps/mobile` | Android app, built second | React Native       |
 
 The names are deliberate: `server` is the one thing that serves, `web` and
 `mobile` are its clients — a folder called `frontend` would describe both and so
@@ -145,6 +145,19 @@ but it does need the reason it is the right line.
   hedge every decision: build on today's facts, name the condition that would
   overturn a choice, and accept that if the ground moves the answer may be a
   rework — which is a legitimate outcome, not a failure.
+- **Prefer the long-term-support line, and the widely used option.** Where a
+  project publishes an LTS or stable release line, that is the one this project
+  runs: security fixes without a forced feature migration, which matters most on
+  something worked on in bursts with weeks in between. The same instinct applies
+  to choosing a dependency at all — something with many users has had its bugs
+  found by other people, its security issues reported and fixed, and its
+  questions already answered somewhere.
+- **Adopting a dependency is a decision, not a detail.** Before adding one, look
+  at whether it is actively maintained, how many people depend on it, whether it
+  rests on a single maintainer, and how large a transitive tree it drags in.
+  Every dependency is code this project ships and an avenue into it (§
+  Security). A well-established library for a hard problem is a good trade; a
+  package that saves ten lines is not.
 - **Don't add a dependency for something the stack already does.**
 
 ### When a better standard turns up
@@ -225,6 +238,12 @@ be unique.
 | Documents                            | `kebab-case.md`                                                                  | `docs/backlog.md`                               |
 | Environment variables                | `UPPER_SNAKE_CASE`; standard names stay standard, product-specific ones prefixed | `DATABASE_URL`, `OVERLOAD_DEFAULT_REST_SECONDS` |
 | Branches                             | `<category>/<issue>-<slug>`, see § Git                                           | `feature/42-rir-tracking`                       |
+| GitHub labels                        | `<group>: <value>`, lowercase                                                    | `type: bug`, `area: server`                     |
+
+The label groups are `type:`, matching the branch categories, and `area:`,
+matching the folder a change belongs to. GitHub's own `good first issue` and
+`help wanted` keep their names, because the platform treats those two specially
+and renaming them loses that behavior.
 
 `Overload` with a capital O belongs to prose only — README headings, UI copy, the
 GitHub description. It is never part of an identifier, a path, or a filename.
@@ -353,9 +372,11 @@ that is a sign it should have been two PRs.
 - **Write down what you learn.** A constraint, a command that must be run a
   certain way, a trap that cost time: add it to the relevant `AGENTS.md` as part
   of the same task. Record the confusing symptom too, not just the fix.
-- **Commit your own work; never push.** Commit the change once it is done, without
-  waiting to be asked. `git push` is the developer's alone — never run it unless
-  they ask for it in so many words. Do not add yourself as a co-author.
+- **Commit your own work. Push a working branch, never `master`.** Commit the
+  change once it is done, without waiting to be asked. Pushing the branch for the
+  work is allowed as part of opening its pull request, and only then — `master` is
+  never pushed by an agent, in any circumstance, and merging is the developer's.
+  Do not add yourself as a co-author.
 - **Commits have to be worth reading.** The history is how a change gets
   understood, found and reverted a year from now, so:
   - **One concern per commit.** A fix travels with the tests that prove it;
@@ -367,8 +388,9 @@ that is a sign it should have been two PRs.
     fit.
   - **Never a commit that does not work.** No broken intermediate state that a
     later commit repairs.
-  - Commit on the branch for the work. Nothing goes straight onto `master` except
-    the repository's own setup.
+  - Commit on the branch for the work. Nothing goes straight onto `master`: the
+    ruleset on the repository refuses a direct push from anyone, including the
+    owner, and that is deliberate.
 - **Prose wraps at about 80 columns.** Markdown here — this file, the documents,
   a PR body — is written to wrap so that a diff shows the sentence that changed
   instead of a whole reflowed paragraph. Don't count characters, and don't reflow
