@@ -41,6 +41,11 @@ line-length = 88
 src = ["src", "tests"]
 
 [tool.ruff.lint]
+# Migrations are written by makemigrations, not by us: linting them means either
+# editing generated code by hand or carrying rule exceptions for Django's own
+# help_text. They stay formatted, so that running `ruff format` after generating
+# one keeps the diff to what actually changed.
+exclude = ["**/migrations/*.py"]
 select = [
     "E",    # pycodestyle
     "F",    # pyflakes
@@ -54,8 +59,14 @@ select = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-# assert is how a test states its expectation.
-"tests/*" = ["S101"]
+# assert is how a test states its expectation, and a password in a test is a
+# fixture rather than a leaked credential.
+"tests/*" = ["S101", "S105", "S106"]
+# RUF012 wants ClassVar on every mutable class attribute. A Django Meta is a
+# declaration read once when the class is built, not state anything mutates, and
+# annotating each option would make every model read unlike every Django model
+# anyone has seen.
+"src/overload/*/models.py" = ["RUF012"]
 
 [tool.mypy]
 python_version = "3.14"

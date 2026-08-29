@@ -1,9 +1,12 @@
 """The root URL configuration.
 
-Empty on purpose: there is no endpoint yet. D26 creates the API and its schema
-with the first one.
+Only the admin so far: there is no endpoint yet, and D26 brings the API and its
+generated schema with the first one.
 """
 
-from django.urls import URLPattern, URLResolver
+from django.contrib import admin
+from django.urls import URLPattern, URLResolver, path
 
-urlpatterns: list[URLPattern | URLResolver] = []
+urlpatterns: list[URLPattern | URLResolver] = [
+    path("admin/", admin.site.urls),
+]
