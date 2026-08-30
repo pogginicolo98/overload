@@ -33,6 +33,13 @@ updates:
     directory: /apps/server
     schedule:
       interval: monthly
+    # Dependabot moves uv.lock and never edits pyproject.toml (D50). Without
+    # this it treats the upper bound on Django as a line to update rather than
+    # a decision to respect, and proposed taking the project off the LTS line
+    # within minutes of being switched on. A range in a manifest is where this
+    # project says what it is willing to run; a bot that rewrites one turns
+    # every policy into a default.
+    versioning-strategy: lockfile-only
     open-pull-requests-limit: 5
     labels:
       - "type: improvement"
