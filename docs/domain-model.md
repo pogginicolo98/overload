@@ -1,7 +1,8 @@
 # Domain model
 
-**Status: designed, nothing implemented.** This describes the shape of the data
-the product is about, and the invariants that shape has to keep. It is derived
+**Status: designed. Of what follows, only the user exists in code**; the rest is
+a shape that has been agreed and not yet built. This describes the data the
+product is about, and the invariants that shape has to keep. It is derived
 from the weekly Markdown log its author has been keeping, read in August 2026, and
 from the decisions in `docs/decisions.md`.
 
