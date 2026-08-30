@@ -4,9 +4,10 @@ Rules and conventions for this repository, written for AI coding agents (Claude
 Code, Codex, and others) and equally binding on a human contributor. `CLAUDE.md`
 imports this file rather than repeating it, so there is one source of truth.
 
-**There is no code in this repository yet.** What follows is the set of decisions
-taken so far and nothing more. The reasoning behind each one is in
-`docs/decisions.md`; read it before reopening a settled trade-off.
+**The only code in this repository is `apps/server`**, which holds a Django
+skeleton and the user model and carries an `AGENTS.md` of its own. Everything
+else here is a decision taken and not yet built. The reasoning behind each one
+is in `docs/decisions.md`; read it before reopening a settled trade-off.
 
 ## What this repo is
 
@@ -65,7 +66,11 @@ scaffold is a claim about the project that nobody has made.
 
 - **A new app under `apps/`** brings its own `AGENTS.md` (commands, stack, layout,
   conventions, how its tests run) and a `CLAUDE.md` importing it, plus a row in the
-  table above and in `README.md`. Language-level naming — Python and Django,
+  table above and in `README.md`. **It also means editing every sentence that
+  says what exists** — the opening of this file, the status line in `README.md`,
+  the status of `docs/domain-model.md`. Those are the ones that get missed,
+  because nothing breaks when they go stale and they read as fact anyway.
+  Language-level naming — Python and Django,
   TypeScript and React — belongs in that file, next to the code it governs, not
   here. **Its stack is already decided**: read `docs/decisions.md` before
   scaffolding one — D45 for `apps/server`, D46 for `apps/web`, D34 for
