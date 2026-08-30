@@ -1,19 +1,16 @@
-# The backend's gate (D39), scoped to apps/server so that a change to another
-# part of the repository does not run it (D1). It runs the same commands
-# apps/server/AGENTS.md calls the definition of done; if the two ever disagree,
-# this file is the one that is wrong.
+# The backend's gate (D39). It runs on every pull request and works out for
+# itself whether this change touches the server (D49) — a workflow filtered with
+# paths: produces no check at all when it does not match, and a required check
+# that never reports blocks the pull request for ever.
+#
+# It runs the same commands apps/server/AGENTS.md calls the definition of done;
+# if the two ever disagree, this file is the one that is wrong.
 name: server
 
 on:
   push:
     branches: [master]
-    paths:
-      - "apps/server/**"
-      - ".github/workflows/server-ci.yml"
   pull_request:
-    paths:
-      - "apps/server/**"
-      - ".github/workflows/server-ci.yml"
 
 # A new push to a branch makes the run in progress pointless.
 concurrency:
@@ -36,6 +33,9 @@ jobs:
     services:
       # The same major version as compose.yaml and as production (D16, D37), so
       # that constraint behaviour and collation are the ones that will be met.
+      # A service cannot be made conditional, so it starts even for a change
+      # that skips every step below. That is a few seconds, and the price of
+      # having a check that always reports.
       postgres:
         image: postgres:18.6
         env:
@@ -66,8 +66,58 @@ jobs:
       # updater, and has no effect on what is fetched.
       - name: Check out the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The scope step below diffs against the base commit, and a shallow
+          # clone has nothing to compare with.
+          fetch-depth: 0
+
+      - name: Decide whether this change touches the server
+        id: scope
+        working-directory: ${{ github.workspace }}
+        env:
+          # Read through the environment rather than interpolated into the
+          # script: an expression expanded into a shell is how a workflow gets
+          # a command injected into it.
+          BASE: >-
+            ${{ github.event_name == 'pull_request'
+                && github.event.pull_request.base.sha
+                || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          # Fails safe: when it cannot tell, it runs everything. A gate that
+          # skips itself because it got confused is worse than a slow one.
+          empty_sha=0000000000000000000000000000000000000000
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "${empty_sha}" ]; then
+            echo "No base commit to compare against. Running everything."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "Base commit ${BASE} is not in this clone. Running everything."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # D1 asks for CI scoped per app. That scoping lives here now instead
+          # of in the trigger, and stays per app: apps/web will bring its own
+          # workflow with its own list.
+          changed=$(git diff --name-only "${BASE}" "${HEAD}" -- \
+            apps/server .github/workflows/server-ci.yml)
+
+          if [ -n "${changed}" ]; then
+            echo "In scope, so the checks below run:"
+            echo "${changed}" | sed 's/^/  /'
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing under apps/server changed. The checks below are skipped,"
+            echo "and this job still reports, which is the point of D49."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install uv
+        if: steps.scope.outputs.changed == 'true'
         uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
         with:
           version: "0.12.7"
@@ -75,6 +125,7 @@ jobs:
           cache-dependency-glob: apps/server/uv.lock
 
       - name: Install the locked dependencies
+        if: steps.scope.outputs.changed == 'true'
         # --frozen refuses to resolve anything: it fails when uv.lock does not
         # match pyproject.toml, so a dependency added without locking it never
         # reaches master, and every job runs the versions the developer ran.
@@ -82,15 +133,19 @@ jobs:
         run: uv sync --frozen
 
       - name: Lint
+        if: steps.scope.outputs.changed == 'true'
         run: uv run ruff check .
 
       - name: Check formatting
+        if: steps.scope.outputs.changed == 'true'
         run: uv run ruff format --check .
 
       - name: Check types
+        if: steps.scope.outputs.changed == 'true'
         run: uv run mypy src tests manage.py
 
       - name: Check that every model change has a migration
+        if: steps.scope.outputs.changed == 'true'
         # The check that is usually missing, and the reason D39 names it: on a
         # developer's machine the database is already in the right shape, so a
         # model changed without a migration looks fine until it fails on a
@@ -98,4 +153,5 @@ jobs:
         run: uv run manage.py makemigrations --check --dry-run
 
       - name: Run the tests
+        if: steps.scope.outputs.changed == 'true'
         run: uv run pytest
