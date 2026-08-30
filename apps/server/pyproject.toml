@@ -9,7 +9,7 @@ dependencies = [
     # line, and 6.x is a feature migration rather than a security release.
     # Everything else takes a floor and is pinned exactly by uv.lock, so a major
     # version arrives as a Dependabot pull request somebody reads (D41).
-    "django>=5.2,<6.0",
+    "django>=6.1,<7.0",
     "django-environ>=0.14",
     "psycopg[binary]>=3.3",
     "argon2-cffi>=25.1",
