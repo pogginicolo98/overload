@@ -68,6 +68,11 @@ uv run ruff check . && uv run ruff format --check . \
   && uv run pytest
 ```
 
+`.github/workflows/server-ci.yml` runs exactly this list against a PostgreSQL of
+the same major version, so a pull request cannot merge without it. Running it
+here first is not optional politeness: CI tells you thirty seconds later than
+your own terminal does, and it tells everyone.
+
 ## Layout
 
 ```

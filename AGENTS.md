@@ -42,6 +42,8 @@ Everything that exists today:
 | `docs/backlog.md`                  | project work parked for later, committed            |
 | `docs/backlog.local.template.md`   | template for the personal backlog, which is ignored |
 | `.github/pull_request_template.md` | what a pull request body has to answer              |
+| `.github/workflows/`               | one gate per app, scoped to its own folder          |
+| `.github/dependabot.yml`           | grouped dependency updates, per ecosystem           |
 | `.gitignore`, `.editorconfig`      | ignore and editor rules shared by every app         |
 
 And the layout of the product. The backend exists; each client arrives with its
