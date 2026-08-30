@@ -1788,3 +1788,59 @@ which is the same gap D22 exists to close.
 - Nothing is deployed and no row exists, so this belongs in the first migration
   rather than in one that alters it. D19's warning is about `AUTH_USER_MODEL`
   and the primary key, neither of which moves.
+
+## D49 — The gate runs on every pull request and decides for itself whether to work
+
+*2026-08-30*
+
+Relaxes a consequence of D1, and is what makes D40 enforceable.
+
+**Decision.** `server-ci.yml` no longer filters its triggers with `paths:`. It
+runs on every pull request, asks `git diff` whether anything in its scope
+changed, and skips its own steps when nothing did. The check therefore always
+reports, which is the condition for making it a required status check on
+`master`.
+
+**Why.** D40 requires the relevant workflows to pass before `master` accepts
+anything, and the ruleset was not enforcing it. Adding the rule to the ruleset
+looked like one API call; it would have broken the repository. GitHub does not
+treat a workflow skipped by path filtering as passed — it leaves the check
+pending — so a required check that never reports blocks a pull request for good.
+
+This was not a hypothetical. The pull request that corrected three sentences in
+the documents touched nothing under `apps/server`, produced no run and no check
+at all, and would have been unmergeable from the moment the rule was added.
+
+**Why not the two alternatives.** GitHub documents a companion workflow: a
+second file with the same check name, triggered on the inverse paths, doing
+nothing and succeeding. It works, and from then on two files have to agree about
+one list of paths for ever — and the day they quietly disagree, the gate is off
+and green. `dorny/paths-filter` does the whole job in one step, and it is a
+third-party action inside a workflow holding a token; D39 pins actions to a
+commit SHA precisely because that is a real surface, and a `git diff` is not a
+problem worth a dependency.
+
+**Why the condition is on the steps and not on a second job.** A job skipped by
+`if:` reports a conclusion of `skipped`, and whether that satisfies a required
+check is a question with more than one answer depending on where you read it.
+Conditional steps inside one job never raise the question: the job runs, and it
+reports success. When the safe answer is also the simple one, the uncertainty is
+not worth resolving.
+
+**Consequences.**
+
+- A runner starts for every pull request, including one that only touches a
+  document — about ten seconds, plus the PostgreSQL service, which cannot be
+  made conditional. That is what a check that always reports costs, and it is
+  small.
+- D1's consequence, that CI is scoped per app so a change to one does not run
+  everything, now lives inside the job instead of in the trigger. It is still
+  per app: the scope is one list of paths in one step, and `apps/web` will bring
+  its own workflow with its own list.
+- **The scope check fails safe.** When it cannot work out what to compare
+  against, it runs everything. A gate that skips itself because it got confused
+  is worse than a slow one.
+- The `master` ruleset gains `required_status_checks` with
+  `strict_required_status_checks_policy`, which is the other half of D40 — "the
+  branch must be up to date with `master` before merging" — and was until now
+  being done by hand.
