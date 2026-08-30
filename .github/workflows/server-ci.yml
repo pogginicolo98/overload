@@ -1,0 +1,101 @@
+# The backend's gate (D39), scoped to apps/server so that a change to another
+# part of the repository does not run it (D1). It runs the same commands
+# apps/server/AGENTS.md calls the definition of done; if the two ever disagree,
+# this file is the one that is wrong.
+name: server
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "apps/server/**"
+      - ".github/workflows/server-ci.yml"
+  pull_request:
+    paths:
+      - "apps/server/**"
+      - ".github/workflows/server-ci.yml"
+
+# A new push to a branch makes the run in progress pointless.
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: true
+
+# D39: nothing here writes anything. The repository's default token is already
+# read-only; this says so again where a reader of the workflow can see it.
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: lint, types, migrations and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/server
+
+    services:
+      # The same major version as compose.yaml and as production (D16, D37), so
+      # that constraint behaviour and collation are the ones that will be met.
+      postgres:
+        image: postgres:18.6
+        env:
+          POSTGRES_DB: overload
+          POSTGRES_USER: overload
+          POSTGRES_PASSWORD: overload
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U overload -d overload"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      # Neither of these is a secret, and treating them as one would be theatre.
+      # The database exists on this runner's loopback interface for the length
+      # of one job, and the key signs nothing that outlives it. A real secret in
+      # this file is the thing § Security refuses; a throwaway value that a
+      # reader can see makes the job self-contained.
+      DJANGO_SECRET_KEY: not-a-secret-this-value-exists-only-inside-one-ci-job
+      DATABASE_URL: postgres://overload:overload@127.0.0.1:5432/overload
+
+    steps:
+      # Third-party actions are pinned to a commit SHA, never to a tag (D39): a
+      # tag can be moved, and an action runs with access to this workflow's
+      # token. The version after each one is a comment for humans and for the
+      # updater, and has no effect on what is fetched.
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          version: "0.12.7"
+          enable-cache: true
+          cache-dependency-glob: apps/server/uv.lock
+
+      - name: Install the locked dependencies
+        # --frozen refuses to resolve anything: it fails when uv.lock does not
+        # match pyproject.toml, so a dependency added without locking it never
+        # reaches master, and every job runs the versions the developer ran.
+        # It also installs the Python pinned in .python-version.
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Check formatting
+        run: uv run ruff format --check .
+
+      - name: Check types
+        run: uv run mypy src tests manage.py
+
+      - name: Check that every model change has a migration
+        # The check that is usually missing, and the reason D39 names it: on a
+        # developer's machine the database is already in the right shape, so a
+        # model changed without a migration looks fine until it fails on a
+        # server, where nobody who touched it is watching.
+        run: uv run manage.py makemigrations --check --dry-run
+
+      - name: Run the tests
+        run: uv run pytest

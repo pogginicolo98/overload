@@ -1,0 +1,43 @@
+# D41. Security updates are neither grouped nor scheduled — they arrive the
+# moment an advisory exists — and they are enabled on the repository rather than
+# configured here. What follows is the routine half: grouped, monthly, and never
+# merged automatically, because the review is the point and a compromised
+# release is exactly what an automatic merge would wave through.
+version: 2
+
+updates:
+  # Enabled first because it is the ecosystem with nothing to wait for. D39 pins
+  # every action to a commit SHA, which makes updating one by hand impractical,
+  # so without this they stay frozen at whatever commit was written and quietly
+  # rot.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - "type: improvement"
+      - "area: infra"
+    groups:
+      # A major arrives on its own, because a major deserves to be looked at on
+      # its own. Everything else arrives as one pull request a month.
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Enabled now, and not before, because D41's condition is a suite running in
+  # CI: with one, a bump is a question the machine answers, and without one it
+  # is an act of faith that has to be checked by hand — which is how a queue of
+  # unread pull requests starts.
+  - package-ecosystem: uv
+    directory: /apps/server
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - "type: improvement"
+      - "area: server"
+    groups:
+      python:
+        patterns: ["*"]
+        update-types: [minor, patch]
