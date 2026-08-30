@@ -1844,3 +1844,59 @@ not worth resolving.
   `strict_required_status_checks_policy`, which is the other half of D40 — "the
   branch must be up to date with `master` before merging" — and was until now
   being done by hand.
+
+## D50 — Dependabot moves the lock file, never the manifest
+
+*2026-08-30*
+
+Refines D41.
+
+**Decision.** The uv ecosystem is configured `versioning-strategy: lockfile-only`.
+Dependabot moves `uv.lock` within the ranges declared in `pyproject.toml`, and
+never rewrites those ranges.
+
+**Why.** D41 switched routine updates on, and within minutes of the first run
+Dependabot proposed taking the project off Django's long-term-support line — the
+thing D45 decided and D47 re-checked two days earlier. Not by accident, and not
+a bug: the upper bound in
+
+```toml
+# Django alone carries an upper bound: D45 puts this project on the LTS
+# line, and 6.x is a feature migration rather than a security release.
+"django>=5.2,<6.0",
+```
+
+is not a constraint Dependabot obeys. It is a line Dependabot edits. The pull
+request rewrote it to `>=6.1,<7.0` and left that comment sitting above it,
+explaining a policy the constraint no longer expressed.
+
+The lesson is larger than Django. **A range in a manifest is where this project
+says what it is willing to run**, which makes it a decision like any other in
+this file. A tool that rewrites one turns every such decision into a default
+that lasts until the next time the tool runs — and the pull request that does it
+looks exactly like the twenty harmless ones around it.
+
+**What it costs.** A dependency whose declared range excludes a new major is
+never proposed at all, so nobody finds out it exists. Here that is precisely one
+dependency, and precisely the intention: Django's line is chosen, and moving to
+the next LTS is a decision with an entry here rather than a pull request on a
+Tuesday. Everything else declares a floor and no ceiling, so a new major of
+psycopg or argon2-cffi is still inside its range and still arrives to be read —
+which is the half of D41's argument about never updating that this must not
+break.
+
+**Consequences.**
+
+- The two open Dependabot pull requests are closed rather than merged. One
+  leaves the LTS line; the other raises a floor to match the lock, which is a
+  bot editing a policy file for no gain at all.
+- **Security updates are unaffected.** They are a separate mechanism, neither
+  grouped nor scheduled, and they will widen a manifest when a fix requires it.
+  This constrains the routine half only.
+- The day the project moves to Django 6.2 LTS, the bound is edited by hand, in
+  the change that does the migration, with an entry here. That is the intended
+  amount of friction, and it is the same amount D45 already implied.
+- `uv` supports this strategy — checked in GitHub's own documentation source
+  rather than assumed, because the configuration is validated only on the
+  default branch and a wrong value would have disabled Dependabot's version
+  updates entirely, silently, on both ecosystems.
