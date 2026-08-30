@@ -1,0 +1,10 @@
+"""Settings for a developer's machine.
+
+D37: the database runs in Docker through compose.yaml, the application runs on
+the host, so that a breakpoint and a reload behave the way they should.
+"""
+
+from .base import *  # noqa: F403
+
+DEBUG = True
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]

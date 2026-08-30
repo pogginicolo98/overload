@@ -1,0 +1,192 @@
+# Overload server — agent guidelines
+
+Rules for `apps/server`, the backend REST API. The repository-wide rules in the
+root `AGENTS.md` still apply and are not repeated here; what follows is what is
+specific to this application. The reasoning behind each choice is in
+`docs/decisions.md` — this file says what to do, that one says why.
+
+## Stack
+
+| What        | Version    | Pinned in                        | Decision |
+| ----------- | ---------- | -------------------------------- | -------- |
+| Python      | 3.14.7     | `.python-version`                | D47      |
+| Django      | 5.2 LTS    | `pyproject.toml`, `uv.lock`      | D45      |
+| PostgreSQL  | 18.6       | `compose.yaml`                   | D16      |
+| psycopg     | 3          | `pyproject.toml`, `uv.lock`      | —        |
+| argon2-cffi | current    | `pyproject.toml`, `uv.lock`      | D19      |
+| uv          | 0.12+      | —                                | —        |
+
+Django is the one dependency with an upper bound in `pyproject.toml`, because
+D45 puts this project on the LTS line and 6.x is a feature migration rather
+than a security release. Everything else takes a floor and is pinned exactly by
+`uv.lock`, so a major version arrives as a pull request somebody reads (D41).
+
+**Check the LTS line when upgrading, do not assume it.** D45 asks for this
+explicitly, and D47 records how it was last checked.
+
+## Getting started
+
+```bash
+cp .env.example .env
+uv run python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+# put that in DJANGO_SECRET_KEY, choose a POSTGRES_PASSWORD, and repeat the
+# password inside DATABASE_URL — the container and Django are configured
+# separately and neither can see the other's variables
+docker compose up -d --wait db
+uv sync
+uv run manage.py migrate
+uv run manage.py createsuperuser
+uv run manage.py runserver
+```
+
+The application runs on the host and only the database is containerised (D37).
+
+## Commands
+
+| Command                                       | What                                     |
+| --------------------------------------------- | ---------------------------------------- |
+| `uv sync`                                     | bring the environment to `uv.lock`       |
+| `docker compose up -d --wait db`              | start PostgreSQL and wait for it         |
+| `docker compose down`                         | stop it, keeping the data                |
+| `uv run manage.py runserver`                  | the development server                   |
+| `uv run manage.py migrate`                    | apply migrations                         |
+| `uv run manage.py makemigrations`             | generate one — then run `ruff format`    |
+| `uv run manage.py makemigrations --check --dry-run` | fail if a model changed without one |
+| `uv run manage.py check`                      | system checks                            |
+| `uv run manage.py check --deploy`             | the same against the production settings |
+| `uv run pytest`                               | the whole suite; needs the database up   |
+| `uv run pytest tests/accounts -q`             | one area                                 |
+| `uv run ruff check . && uv run ruff format .` | lint and format                          |
+| `uv run mypy src tests manage.py`             | type check, `--strict`                   |
+
+**A change is done when all of these are green**, not only the new tests:
+
+```bash
+uv run ruff check . && uv run ruff format --check . \
+  && uv run mypy src tests manage.py \
+  && uv run manage.py makemigrations --check --dry-run \
+  && uv run pytest
+```
+
+## Layout
+
+```
+apps/server/
+├── compose.yaml          PostgreSQL for development, nothing else
+├── .env.example          every variable the application reads
+├── manage.py             defaults to overload.settings.local
+├── pyproject.toml        dependencies, ruff, mypy and pytest configuration
+├── uv.lock               committed; `uv sync --frozen` builds from it
+├── src/overload/         the import package — the only importable copy
+│   ├── settings/         base, local, production, and no fourth module
+│   ├── urls.py           the admin so far; D26 adds the API
+│   ├── wsgi.py           Gunicorn's entry point (D35)
+│   ├── common/           what every app shares: the base model
+│   └── accounts/         the user (D19), its manager, validators, admin
+└── tests/                mirrors the apps; outside src/ on purpose
+```
+
+**Why `src/`.** Without it the package is importable from the working directory,
+so the suite can pass against the source tree while the installed package is
+broken. The tests live outside it for the same reason: they exercise what will
+ship. Adding a `tests/` directory inside `src/overload` would undo that.
+
+**The four remaining apps of D45** — `exercises`, `programs`, `workouts`,
+`timers` — do not exist. Each arrives with the first model that needs it.
+
+## Conventions
+
+- **Python names** are PEP 8: modules and functions `snake_case`, classes
+  `PascalCase`, constants `UPPER_SNAKE_CASE`. Four-space indentation, 88-column
+  lines, both enforced by ruff.
+- **Every model inherits `common.models.BaseModel`**, which supplies the UUIDv7
+  key, `created_at`, `updated_at` and the `version` that D24's `ETag` is derived
+  from. A model with its own primary key needs a reason in `docs/decisions.md`.
+- **A handle or an email address is a `LowercaseCharField` or a
+  `LowercaseEmailField`** from `common.fields` (D48). Do not lower a value at a
+  call site: the field covers every write and every lookup, and a call site is
+  somewhere to forget.
+- **Every invariant that fits in SQL is a database constraint** (D22), written in
+  the same migration as the model, named `<app>_<model>_<what>`, and **with a
+  test that bypasses validation and shows the database refusing it**. A
+  constraint with no test is a claim. Where an invariant cannot be a constraint,
+  say so in the model's docstring rather than letting a reader assume otherwise.
+- **A new environment variable** is read in `settings/base.py` and documented in
+  `.env.example`, in the same change. `DJANGO_*` for a Django setting, standard
+  names left standard (`DATABASE_URL`), `OVERLOAD_*` for anything of ours.
+- **Nothing that would be wrong in production gets a default.** A missing
+  variable stops the application at start-up naming itself.
+- **Tests** live in `tests/<app>/test_<subject>.py`, mirroring the application
+  they cover. A test is named as a sentence about behaviour —
+  `test_a_rest_longer_than_the_bound_is_refused`, not `test_rest_1`. They run
+  against the `local` settings; there is deliberately no fourth settings module.
+- **Every test carries a docstring**, and ruff enforces it (`D102`, `D103`).
+  A docstring rather than a `#` comment because it is the Python convention and
+  because pytest, an IDE and `--verbose` all read it, while a comment above the
+  `def` is visible to nothing. It says **what the test proves and why that
+  matters** — the name already says what it does, so a docstring repeating the
+  name is worse than none. One line where one line is enough; a paragraph where
+  the reason is the interesting part. The module docstring carries what the
+  whole file is about, so no test has to repeat it.
+- **Migrations are excluded from lint but not from formatting.** `makemigrations`
+  writes code that our rules would reject, and editing generated code by hand is
+  worse than not linting it. Run `ruff format` after generating one, so the next
+  diff shows what changed rather than a reformat.
+
+## Traps
+
+Each of these cost time once. The symptom is written down as well as the fix,
+because the symptom is what you will be looking at.
+
+1. **The app for workout sessions cannot be called `sessions`** (D45). The label
+   collides with `django.contrib.sessions` and Django refuses to start with an
+   error about something else entirely. It is `workouts`.
+2. **PostgreSQL image 18 and later mount at `/var/lib/postgresql`**, not the
+   `/var/lib/postgresql/data` every older example shows. *Symptom:* the container
+   exits 1 and the log talks about `pg_ctlcluster` and an "unused mount/volume",
+   never about the mount being in the wrong place.
+3. **`compose.yaml` sets `name: overload`.** Without it the project is named
+   after the directory and the container becomes `server-db-1` — a name in
+   Docker's shared namespace with no product on it, against § Naming conventions.
+4. **`ModelAdmin` is generic to django-stubs but not subscriptable at run time.**
+   *Symptom:* `TypeError: type 'UserAdmin' is not subscriptable` at import.
+   Write the unparameterised base with `# type: ignore[type-arg]`; every
+   `ModelAdmin` here needs that line.
+5. **`save(update_fields=[...])` needs widening.** `BaseModel.save` adds
+   `version` and `updated_at`, because `auto_now` only fires for a field being
+   saved. An override that forgets this loses both, silently.
+6. **uv ships its list of downloadable interpreters with the binary**, so an old
+   uv installs an old patch release of Python and says nothing. Run
+   `uv self update` before trusting `.python-version`.
+7. **`uuid.uuid7()` is in the standard library on 3.14.** Do not add a package
+   for it (D47).
+8. **`.env` has to exist**, or every command fails with `ImproperlyConfigured`
+   naming the variable that is missing. That is the intended behaviour.
+9. **A lookup on a lowercase field lowers its argument**, so
+   `filter(username="Alex")` finds `alex` and `filter(username__contains="A")`
+   searches for `a`. That is deliberate (D48) and is what makes an exact-match
+   sign-in work, but it will surprise anyone expecting a lookup to be inert.
+10. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+   creates. If that ever matters, measure it before weakening the hasher in
+   tests — the hasher configuration is part of what the suite proves.
+
+## Not here yet, and why
+
+Nothing below is an oversight. Each has a decision behind it and arrives with
+the thing that needs it.
+
+- **DRF, drf-spectacular and `specs/`** — with the first endpoint (D26).
+- **Authentication routes**, session or token — D18 enables each when its client
+  exists, because a reachable route nobody uses is surface nobody watches.
+- **WhiteNoise, Gunicorn, the `Dockerfile` and the production compose file** —
+  D35, with the deployment. `settings/production.py` holds the hardening that
+  belongs to the application itself and nothing about how it is served.
+- **The session lifetime and cookie policy of D18 and D20** — a year, refreshed
+  on use — with the web client. Until then the admin runs on Django's default
+  two weeks, which is the safer of the two for the only account that exists.
+- **Signing in with an email instead of a handle.** D20 asks the sign-in form
+  for "username or email", which is an authentication backend that does not
+  exist yet. Case is already handled: D48 stores both lower case and the field
+  lowers a lookup, so an exact match finds the account whatever was typed.
+- **The avatar field** — it needs an upload path and the threat model § Security
+  asks for. Adding a field later is an ordinary migration.

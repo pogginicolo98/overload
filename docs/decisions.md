@@ -1674,3 +1674,117 @@ long-term-support lines § Code standards asks for — Node's LTS included.
 **Where this lands.** When `apps/web` is created it brings its own `AGENTS.md`
 with the commands, the pinned versions, the folder layout and the definition of
 done. This entry keeps the reasoning behind each pick.
+
+## D47 — Python 3.14, and UUIDv7 from the standard library
+
+*2026-08-29*
+
+Amends D45 on the Python version. The rest of D45 stands, Django 5.2 LTS
+included — the check that entry asks for was carried out and is recorded below.
+
+**Decision.** The backend runs Python 3.14, not the 3.13 D45 recorded. UUIDv7,
+which D19 requires for every primary key, comes from `uuid.uuid7()` in the
+standard library: the project adopts no dependency and writes no helper of its
+own for it.
+
+**Why the version moved.** D45 named 3.13 before anything was installed, and
+scaffolding the application is when a version pin gets checked rather than
+inherited. The check changed the answer for one concrete reason: `uuid.uuid7()`
+entered the standard library in 3.14. On 3.13, every primary key in the product
+would have needed either a third-party package for a single function or fifteen
+lines of RFC 9562 implemented here, with tests of its own for the version and
+variant bits and for monotonicity. Neither is expensive, and both are avoidable
+— § Code standards says not to add a dependency for what the stack already does,
+and the least code is the code that is not written.
+
+**Why this is not the reckless version of that argument.** The instinct
+§ Code standards encodes — prefer the widely used option, because other people
+have already found its bugs — was checked rather than assumed:
+
+- Django 5.2 LTS has declared support for Python 3.14 since 5.2.8, released
+  2025-11-05, so the support is nine months old rather than new.
+- The whole dependency set resolves and installs from binary wheels on 3.14:
+  psycopg 3, argon2-cffi — whose bindings ship abi3 wheels declaring 3.14 and
+  3.15 — django-environ, pytest, ruff, mypy and django-stubs.
+- DRF and drf-spectacular declare 3.14 too. They are checked here although D26
+  defers them to the first endpoint, because finding that gap after the first
+  migration is written would be an expensive place to find it.
+- `python:3.14.7-slim` exists, so D35's pinned base image is available.
+
+**And the Django check D45 asked for.** 5.2 is still the current long-term
+support line: 5.2.17 at the time of writing. 6.0 and 6.1 are not LTS releases;
+the next one is 6.2, due April 2027. D45's choice is unchanged and is pinned as
+it stands, bounded to the 5.2 line in `pyproject.toml` rather than left to
+resolve upward.
+
+**Consequences.**
+
+- Python 3.14 reaches end of life in October 2030 against 3.13's October 2029.
+  That matters more than a year sounds: it covers the whole life of Django 6.2
+  LTS instead of ending inside it, so the two migrations do not collide.
+- The interpreter is managed by uv and pinned in `apps/server/.python-version`,
+  not taken from the machine.
+- **What would overturn this:** a dependency the project needs that publishes no
+  wheel for 3.14. The answer then is not a retreat to 3.13 — which will be older
+  still — but a look at whether that dependency is the right one.
+
+## D48 — Usernames and email addresses are stored in lower case
+
+*2026-08-29*
+
+Amends D19, and the `User` row of the table in D22. Both enforced
+case-insensitivity with a functional unique index over the value as it was
+typed; the value as typed is what changes here.
+
+**Decision.** `username`, `email` and `pending_email` are lowercased on their
+way into the database and stored that way. Uniqueness is then an ordinary
+unique index on the column, and a `CHECK` refuses any row whose value is not
+already lower case. The `LOWER(...)` unique indexes are withdrawn.
+
+**Why.** D19 and D22 asked the right question — `Alex` and `alex` must not
+become two accounts with two public URLs — and answered it by leaving both
+spellings storable and forbidding the collision. Storing one spelling answers it
+one step earlier: there is only ever one form of a handle, so nothing downstream
+has to remember to compare case-insensitively.
+
+That "nothing downstream" is the concrete gain rather than a tidiness argument,
+because something downstream had already forgotten. Django's `ModelBackend`
+fetches a user with an exact match, so under the previous design a person could
+have failed to sign in with their own handle in the wrong case, while the
+database went on treating the two as one account. Every future lookup was
+another chance to make the same mistake, and each one would have looked correct
+in review.
+
+**What is given up, and where it already went.** The capitalisation someone
+chose. `AlexSmith` comes back as `alexsmith`, and a handle in a shared URL loses
+the shape its owner gave it. That cost was already paid: D19 separates the
+handle from `display_name` precisely so that the name a person wants shown is
+not the same string as the one that has to be unique and URL-safe. Nothing
+normalises `display_name`.
+
+**Where the lowercasing happens, and why not in the obvious place.** In the
+field — `LowercaseCharField` and `LowercaseEmailField` in `common` — rather than
+in the manager or a serializer. The field normalises in `pre_save`, so every
+write is covered including `objects.create()` and `bulk_create()`, and in
+`get_prep_value`, so a lookup is normalised too and `filter(username="Alex")`
+finds `alex`. Normalising in the manager would leave both of those outside it,
+which is the same gap D22 exists to close.
+
+**Consequences.**
+
+- The database holds the invariant rather than trusting the convention:
+  `CHECK (username = LOWER(username))`, and the same for both address fields. A
+  path that writes a capital letter fails loudly instead of quietly creating a
+  second account.
+- Two indexes leave the user table. A plain unique index on a column that can
+  only hold lower case *is* a case-insensitive one.
+- **The local part of an email address is case-sensitive in RFC 5321, and this
+  treats it as if it were not.** Every mail provider in practice does the same,
+  and D19 had already decided that two addresses differing only in case are one
+  address. This only moves where that is decided, from the index to the column.
+- A lookup normalises its argument, which is deliberate and is the point, but it
+  does mean `filter(username__contains="A")` searches for `a`. On a column that
+  cannot contain a capital letter that is the only useful reading.
+- Nothing is deployed and no row exists, so this belongs in the first migration
+  rather than in one that alters it. D19's warning is about `AUTH_USER_MODEL`
+  and the primary key, neither of which moves.

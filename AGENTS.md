@@ -35,15 +35,16 @@ Everything that exists today:
 | `AGENTS.md`, `CLAUDE.md`           | this file, and the three-line import of it          |
 | `README.md`                        | the human entry point                               |
 | `LICENSE`                          | AGPL-3.0-or-later                                   |
+| `apps/server/`                     | the backend REST API — see its own `AGENTS.md`      |
 | `docs/decisions.md`                | why the project is set up this way — append-only    |
 | `docs/domain-model.md`             | the shape of the data and the invariants it keeps   |
 | `docs/backlog.md`                  | project work parked for later, committed            |
 | `docs/backlog.local.template.md`   | template for the personal backlog, which is ignored |
 | `.github/pull_request_template.md` | what a pull request body has to answer              |
-| `.gitignore`, `.editorconfig`      | the two rules that apply before any code exists     |
+| `.gitignore`, `.editorconfig`      | ignore and editor rules shared by every app         |
 
-And the layout agreed for what gets built, so that the first thing written lands
-in the right place:
+And the layout of the product. The backend exists; each client arrives with its
+own `AGENTS.md` and a row above, on the day it is built:
 
 | Path          | What                      | Stack              |
 | ------------- | ------------------------- | ------------------ |
@@ -203,6 +204,14 @@ gets built as much as to how it is written.
   test, in a log line or in an error message. If one is ever committed, it is
   compromised: rotate it, don't just remove the line.
 - **Do not log personal data.** Identifiers, not content.
+- **Sample data is invented, never real.** A handle, a name, an address, a body
+  weight, a workout — anything written into a test, a fixture, an example, a
+  document or a commit message is made up. Not the developer's own details, not
+  a friend's, not a real email address. This repository is public, and a detail
+  put somewhere to make an example feel concrete is a detail published on
+  purpose; the person who wrote it is rarely the one who notices later. Use
+  `example.com` and its siblings for addresses, which is what RFC 2606 reserved
+  them for.
 - **Keep dependencies current**, and treat an advisory as work, not noise.
 - **An enabled code path with no consumer is attack surface without benefit.** An
   authentication route, an endpoint or a permission that nothing uses yet is still
