@@ -2012,3 +2012,93 @@ authentication endpoints rather than on the whole API.
 - When a real caching need appears — the aggregations of D25, the session
   prefetch of D21 — a database cache is the wrong tool for that volume, and that
   is the moment Redis gets its own entry. This decision does not pre-empt it.
+
+## D53 — TypeScript 5.9 and ESLint 9: the newest versions with nothing unsupported
+
+*2026-08-30*
+
+Pins two of the versions D46 left to be chosen when `apps/web` was scaffolded.
+
+**Decision.** TypeScript 5.9.3 and ESLint 9.39.5 — not the current TypeScript
+7.0.2, and not the current ESLint 10.9.1.
+
+**Why.** They are the newest versions that every dependency of this client
+declares support for. The check was worth running rather than reasoning from
+release notes, because "prefer the latest" would have been wrong twice:
+
+| Dependency                    | Declares                          | Rules out              |
+| ----------------------------- | --------------------------------- | ---------------------- |
+| `typescript-eslint` 8.68.0    | `typescript >=4.8.4 <6.1.0`       | TypeScript 6.1 and 7   |
+| `openapi-typescript` 7.13.0   | `typescript ^5.x`                 | TypeScript 6 as well   |
+| `eslint-plugin-jsx-a11y` 6.10.2 | `eslint ^3 \|\| … \|\| ^9`        | ESLint 10              |
+
+The intersection is TypeScript 5.x and ESLint 9.x. On that pair
+`pnpm peers check` reports nothing unmet; on the pair taken from the release
+notes it reported all three.
+
+**Why an unmet peer range is not acceptable here, when often it is.** A
+declaration that lags reality is common and usually harmless. What makes these
+different is that the tools they constrain are the ones whose failure is silent.
+`typescript-eslint` is how ESLint understands TypeScript at all, and D46 chose
+ESLint over Biome for one stated reason: that most accessibility mistakes are
+catchable at lint time and that plugin ecosystem is where they are caught. A
+linter running against an unsupported compiler does not crash — it stops
+reporting, and stopping reporting is indistinguishable from having nothing to
+report.
+
+`openapi-typescript` is the opposite case, and worth separating out rather than
+lumping in: it is a generator whose output is checked by `tsc` immediately
+afterwards, so an incompatibility there is loud. It is not the reason for this
+decision. It simply narrows the range further at no cost.
+
+**Consequences.**
+
+- **The rule this establishes**, since TypeScript publishes no long-term-support
+  line and § Code standards' usual instruction therefore has nothing to point
+  at: the version this project runs is *the newest with no unmet peer range*.
+  That is a fact anyone can check with one command, rather than a judgement that
+  has to be argued each time.
+- The condition that overturns it is narrow and worth watching:
+  `typescript-eslint` widening its range, and `jsx-a11y` declaring ESLint 10.
+  Either is a version bump and a run of the suite, not a migration.
+- Being on TypeScript 5 while 7 exists means not having the native compiler's
+  speed. On a codebase this size that is not measurable, and D32's budget is
+  about the bundle that ships rather than the time it takes to build it.
+
+## D54 — In development the client and the API share an origin, through a proxy
+
+*2026-08-30*
+
+Follows from D18, which rests on that sharing and does not say how development
+achieves it.
+
+**Decision.** Vite's development server proxies `/api` to Django. The browser
+sees one origin. `django-cors-headers` is not added.
+
+**Why.** D18 says "the web client and the API share an origin", and everything
+about the session cookie depends on it: `SameSite=Lax`, an `HttpOnly` cookie the
+client never reads, and a `csrftoken` cookie the client does read and returns in
+`X-CSRFToken`. In production the reverse proxy of D35 makes that true. In
+development Vite serves on one port and Django on another, which is a different
+origin, and those three mechanisms are precisely the ones that behave
+differently across one.
+
+**The argument is not that CORS is hard.** It is that CORS in development and
+same-origin in production means the mechanism most likely to be got wrong is
+exercised in one shape locally and a different shape in production — so a bug in
+it can only appear in the place where nobody is watching, and cannot be
+reproduced in the place where it would be debugged. A proxy makes development
+wrong in the same ways production would be wrong, which is the only kind of
+fidelity worth paying for.
+
+**Consequences.**
+
+- The client's API base is a relative path, never a host. Nothing in the client
+  knows where the backend is, which is also what makes it correct in production
+  without a build-time variable.
+- The proxy target is the one thing that differs between machines, and it is
+  read from the environment with a default of the port `manage.py runserver`
+  uses.
+- **If the frontend is ever served from a different origin** — a CDN, a separate
+  static host — this entry and D18's escape hatch are reopened together, because
+  that is a change to authentication rather than to deployment.
