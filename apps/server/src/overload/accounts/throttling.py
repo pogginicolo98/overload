@@ -92,3 +92,16 @@ class InvitationCheckThrottle(_AddressThrottle):
     """Opening a link is something a person does a handful of times."""
 
     scope = "invitation_check_address"
+
+
+class PendingEmailThrottle(_AddressThrottle):
+    """Setting an address checks a password, which makes this both a way to
+    guess one from inside a session and a way to spend 46 MiB per attempt."""
+
+    scope = "pending_email_address"
+
+
+class VerifyEmailThrottle(_AddressThrottle):
+    """Following a link is something a person does once."""
+
+    scope = "verify_email_address"

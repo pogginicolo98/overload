@@ -105,6 +105,27 @@ AUTHENTICATION_BACKENDS = [
 # the admin keeps Django's two weeks.
 OVERLOAD_SESSION_SECONDS = 60 * 60 * 24 * 365
 
+# Where the browser reaches this application, which the server needs only to put
+# a link in an email. Everything else is same-origin and needs no such thing.
+OVERLOAD_PUBLIC_URL = env("OVERLOAD_PUBLIC_URL", default="http://localhost:5173")
+
+# Mail, read as a URL so that the whole of it is one environment variable
+# (django-environ knows the schemes). No provider configured means the dummy
+# backend, and D20 asks the application to degrade rather than raise: whether the
+# email section is available is derived from this and is not a second flag to
+# keep in step with it.
+EMAIL_CONFIG = env.email_url("DJANGO_EMAIL_URL", default="dummymail://")
+vars().update(EMAIL_CONFIG)
+OVERLOAD_EMAIL_ENABLED = (
+    EMAIL_CONFIG["EMAIL_BACKEND"] != "django.core.mail.backends.dummy.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = env("DJANGO_FROM_EMAIL", default="overload@localhost")
+
+# A verification link is followed from a mailbox, which somebody opens when they
+# next look at their phone. Long enough for that, short enough that a message
+# sitting in an old inbox is not a way in.
+OVERLOAD_EMAIL_TOKEN_MAX_AGE = 60 * 60 * 24 * 3
+
 # How long an invitation stays good. D10 asks for an expiry without naming one;
 # long enough that somebody can accept it when they next look at their phone,
 # short enough that a link forgotten in a chat does not stay a way in for ever.
@@ -154,6 +175,10 @@ REST_FRAMEWORK = {
         # small space to guess at, so there is nothing to protect per token.
         "register_address": "10/hour",
         "invitation_check_address": "30/hour",
+        # Setting an address checks a password, so it is limited like signing in
+        # rather than like an ordinary write.
+        "pending_email_address": "10/hour",
+        "verify_email_address": "30/hour",
     },
     # No proxy in front by default, so the address is the one on the socket.
     # production.py raises this; D52 says why it matters.

@@ -12,6 +12,7 @@ from typing import cast
 
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
+from django.db import IntegrityError
 from django.db.models import QuerySet
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
@@ -31,6 +32,13 @@ from rest_framework.views import APIView
 
 from overload.common.conditional import ConditionalMixin
 
+from .email_verification import (
+    EmailUnavailable,
+    VerificationFailed,
+    confirm,
+    email_available,
+    send_verification,
+)
 from .models import (
     Invitation,
     User,
@@ -41,16 +49,20 @@ from .registration import InvitationUnusable, UsernameTaken, register
 from .serializers import (
     InvitationSerializer,
     IssuedInvitationSerializer,
+    PendingEmailSerializer,
     RegistrationSerializer,
     SignInSerializer,
     UserSerializer,
+    VerifyEmailSerializer,
 )
 from .throttling import (
     InvitationCheckThrottle,
+    PendingEmailThrottle,
     RegisterThrottle,
     SignInAddressThrottle,
     SignInHandleHourThrottle,
     SignInHandleMinuteThrottle,
+    VerifyEmailThrottle,
 )
 
 # One code and one sentence for every way a sign-in can fail. D20 refuses to say
@@ -338,3 +350,130 @@ class RegisterView(APIView):
         login(request, user)
         request.session.set_expiry(settings.OVERLOAD_SESSION_SECONDS)
         return Response(UserSerializer(user).data, status=status.HTTP_201_CREATED)
+
+
+EMAIL_UNAVAILABLE = "email_unavailable"
+VERIFICATION_FAILED = "verification_failed"
+EMAIL_TAKEN = "email_taken"
+# An error code, not a credential — bandit only sees the word in the name.
+WRONG_PASSWORD = "wrong_password"  # noqa: S105
+
+
+class EmailUnavailableError(APIException):
+    """D20 asks the application to degrade rather than raise when no provider is
+    configured: the email section is unavailable, and says so in a code the
+    client can turn into a sentence."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "This instance cannot send email."
+    default_code = EMAIL_UNAVAILABLE
+
+
+class VerificationFailedError(APIException):
+    """Not signed by us, expired, or no longer the address being waited on. One
+    answer for all three: there is nothing to gain by saying which."""
+
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = "That link cannot be used."
+    default_code = VERIFICATION_FAILED
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class PendingEmailView(APIView):
+    """Start verifying an address, by sending a link to it."""
+
+    permission_classes = (IsAuthenticated,)
+    throttle_classes = (PendingEmailThrottle,)
+
+    @extend_schema(
+        request=PendingEmailSerializer,
+        responses={
+            202: OpenApiResponse(description="A message is on its way."),
+            400: OpenApiResponse(description="The body was not accepted."),
+            401: OpenApiResponse(description="Nobody is signed in."),
+            429: OpenApiResponse(description="Too many attempts."),
+            503: OpenApiResponse(description="This instance cannot send email."),
+        },
+        summary="Send a verification link to an address",
+    )
+    def post(self, request: Request) -> Response:
+        """Record the address as pending and send the link that confirms it.
+
+        `202` rather than `200`: what has happened is that a message was handed
+        to a mail server, and whether it arrives is not something this response
+        can honestly claim.
+        """
+        # First, and before the row is touched: with no provider there is no
+        # link to send, and recording an address as pending would leave somebody
+        # waiting for a message that was never going to arrive.
+        if not email_available():
+            raise EmailUnavailableError
+
+        details = PendingEmailSerializer(data=request.data)
+        details.is_valid(raise_exception=True)
+        user = cast(User, request.user)
+
+        if not user.check_password(details.validated_data["password"]):
+            raise ValidationError(
+                {"password": [ErrorDetail("That password is wrong.", WRONG_PASSWORD)]}
+            )
+
+        address = details.validated_data["email"]
+        # Not the last word — the unique index is — but it turns the common case
+        # into a message about a field instead of a failure at the far end of a
+        # link somebody has already been sent.
+        if User.objects.filter(email=address).exclude(pk=user.pk).exists():
+            raise ValidationError(
+                {"email": [ErrorDetail("That address is in use.", EMAIL_TAKEN)]}
+            )
+
+        user.pending_email = address
+        user.save(update_fields=["pending_email"])
+
+        try:
+            send_verification(user, address)
+        except EmailUnavailable as unavailable:
+            raise EmailUnavailableError from unavailable
+
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+@method_decorator(csrf_protect, name="dispatch")
+class VerifyEmailView(APIView):
+    """Finish it, from the link in the message."""
+
+    authentication_classes = (SessionAuthentication,)
+    permission_classes = (AllowAny,)
+    throttle_classes = (VerifyEmailThrottle,)
+
+    @extend_schema(
+        request=VerifyEmailSerializer,
+        responses={
+            200: UserSerializer,
+            400: OpenApiResponse(description="That link cannot be used."),
+            429: OpenApiResponse(description="Too many attempts."),
+        },
+        summary="Confirm an address from the link that was sent to it",
+    )
+    def post(self, request: Request) -> Response:
+        """Make the pending address the verified one.
+
+        Open to anybody holding the token, signed in or not: somebody may well
+        follow the link in a browser that has no session, and the token is what
+        is being trusted rather than the session.
+        """
+        details = VerifyEmailSerializer(data=request.data)
+        details.is_valid(raise_exception=True)
+
+        try:
+            user = confirm(details.validated_data["token"])
+        except VerificationFailed as failed:
+            raise VerificationFailedError from failed
+        except IntegrityError as taken:
+            # Somebody verified the same address first. The check when it was set
+            # cannot rule this out, because the two can happen in either order.
+            raise ValidationError(
+                {"token": [ErrorDetail("That address is in use.", EMAIL_TAKEN)]}
+            ) from taken
+
+        return Response(UserSerializer(user).data)

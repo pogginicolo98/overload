@@ -87,6 +87,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/verify-email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an address from the link that was sent to it
+         * @description Make the pending address the verified one.
+         *
+         *     Open to anybody holding the token, signed in or not: somebody may well
+         *     follow the link in a browser that has no session, and the token is what
+         *     is being trusted rather than the session.
+         */
+        post: operations["auth_verify_email_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/": {
         parameters: {
             query?: never;
@@ -162,6 +186,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/email/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a verification link to an address
+         * @description Record the address as pending and send the link that confirms it.
+         *
+         *     `202` rather than `200`: what has happened is that a message was handed
+         *     to a mail server, and whether it arrives is not something this response
+         *     can honestly claim.
+         */
+        post: operations["me_email_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -206,6 +254,19 @@ export interface components {
          * @enum {string}
          */
         LocaleEnum: "en" | "it";
+        /**
+         * @description An address to verify, and the password that says it is really you.
+         *
+         *     D20 asks for the password again on a change of email, inside a valid session.
+         *     With a year-long session on a phone that lives in a gym bag, that is the
+         *     difference between somebody finding an unlocked phone and somebody taking
+         *     over the account — a verified address can be used to sign in.
+         */
+        PendingEmailRequest: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
         /**
          * @description What D20's first step asks for, and nothing else.
          *
@@ -302,6 +363,10 @@ export interface components {
             /** Format: decimal */
             body_weight: string | null;
             body_weight_follows_weigh_ins: boolean;
+        };
+        /** @description The token out of the link in the message. */
+        VerifyEmailRequest: {
+            token: string;
         };
     };
     responses: never;
@@ -459,6 +524,43 @@ export interface operations {
             };
         };
     };
+    auth_verify_email_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description That link cannot be used. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     invitations_list: {
         parameters: {
             query?: never;
@@ -594,6 +696,56 @@ export interface operations {
             };
             /** @description An If-Match header is required. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_email_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PendingEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description A message is on its way. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The body was not accepted. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description This instance cannot send email. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

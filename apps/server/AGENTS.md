@@ -12,6 +12,7 @@ specific to this application. The reasoning behind each choice is in
 | Python      | 3.14.7     | `.python-version`                | D47      |
 | Django      | 5.2 LTS    | `pyproject.toml`, `uv.lock`      | D45      |
 | PostgreSQL  | 18.6       | `compose.yaml`                   | D16      |
+| Mailgun     | over SMTP  | `DJANGO_EMAIL_URL` in the env    | D20      |
 | psycopg     | 3          | `pyproject.toml`, `uv.lock`      | —        |
 | argon2-cffi | current    | `pyproject.toml`, `uv.lock`      | D19, D51 |
 | DRF         | 3.18+      | `pyproject.toml`, `uv.lock`      | D45      |
@@ -146,6 +147,12 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
   compares the committed `specs/api-v1.yml` against the code and fails on a
   difference (D26). A failing check there is not noise: it is the contract
   telling you that you changed it.
+- **Mail is the one place this application owns user-facing words** (D57). A
+  template per language under `accounts/templates/emails/`, named
+  `<message>.<locale>.subject.txt` and `.body.txt`, chosen by the `locale` on the
+  recipient's profile. **A missing template raises rather than falling back to
+  English**, and there is a test that one exists for every language the client
+  offers. Everything else the API sends is identifiers and values.
 - **A new environment variable** is read in `settings/base.py` and documented in
   `.env.example`, in the same change. `DJANGO_*` for a Django setting, standard
   names left standard (`DATABASE_URL`), `OVERLOAD_*` for anything of ours.
@@ -235,7 +242,14 @@ because the symptom is what you will be looking at.
 16. **A comment beginning with the word ruff reads as a directive.** Writing
     `# noqa on RUF012, because…` above a line makes ruff report an unused blanket
     `noqa`. Put the word later in the sentence.
-17. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+17. **A signature is not an expiry, and neither is single use.**
+    `django.core.signing` gives you both only if you ask: `max_age` on the load,
+    and something in the payload that the operation invalidates. This project ties
+    a verification token to the address it names, so completing the verification
+    stops it matching. *Symptom:* nothing at all — a replayable token works
+    perfectly, which is how a mutation test rather than a review found the
+    missing `max_age` check.
+18. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
 
@@ -248,9 +262,6 @@ the thing that needs it.
   exists. The session scheme is here because its client is the next thing built;
   authorization never inspects which credential arrived, so adding the token
   stays additive.
-- **Email** — the verified and pending fields exist and nothing writes them.
-  Sending needs a provider, signed single-use tokens, and the clean degradation
-  D20 asks for when none is configured.
 - **Asking for the password again** (D20) — it belongs with the operations that
   need it, which are changing an email or a password. Neither exists yet.
 - **Password reset** — D10 says when the need is real, and it is not.
