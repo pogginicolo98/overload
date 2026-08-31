@@ -81,7 +81,9 @@ AUTH_USER_MODEL = "accounts.User"
 # kept behind it so a password hashed by an older scheme is rehashed the next
 # time its owner signs in.
 PASSWORD_HASHERS = [
-    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    # Ours, not Django's: same algorithm, cost parameters sized for the machine
+    # in D17 rather than for a server with memory to spare (D51).
+    "overload.accounts.hashers.Argon2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2PasswordHasher",
     "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
     "django.contrib.auth.hashers.ScryptPasswordHasher",
