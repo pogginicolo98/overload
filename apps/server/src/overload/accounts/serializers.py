@@ -1,10 +1,12 @@
 """What the account endpoints accept and return."""
 
+from decimal import Decimal
+
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .models import Invitation, User
+from .models import MAX_REST_SECONDS, Invitation, User
 from .validators import (
     USERNAME_MAX_LENGTH,
     validate_username_format,
@@ -22,11 +24,24 @@ class SignInSerializer(serializers.Serializer[dict[str, str]]):
 
 
 class UserSerializer(serializers.ModelSerializer[User]):
-    """The signed-in account, as it sees itself.
+    """The signed-in account, as it sees itself and as it edits itself.
 
-    Read-only, and deliberately narrow: the permissions flags, the password and
-    everything Django keeps for its own bookkeeping are absent because no client
-    needs them, and a field that is not sent cannot be leaked.
+    One shape for reading and writing, so that the answer to a `PUT` is the same
+    thing a `GET` returns and a client needs one type for both.
+
+    Deliberately narrow: the permission flags, the password and everything Django
+    keeps for its own bookkeeping are absent because no client needs them, and a
+    field that is never sent cannot be leaked by a later mistake. The `version` is
+    absent too — a client reads it through the `ETag` and never as a field, so
+    there is one place it can come from.
+
+    **What cannot be written here**, and why:
+
+    - `username` — D19 allows changing it, and neither of D20's steps asks for it.
+      It belongs with a settings screen that can say plainly that changing a
+      handle breaks links already shared.
+    - `email` and `pending_email` — the first is the *verified* address. Setting
+      one means sending mail, which is its own piece of work.
     """
 
     class Meta:
@@ -45,7 +60,39 @@ class UserSerializer(serializers.ModelSerializer[User]):
             "body_weight_follows_weigh_ins",
             "created_at",
         ]
-        read_only_fields = fields
+        read_only_fields = [
+            "id",
+            "username",
+            "email",
+            "pending_email",
+            "created_at",
+        ]
+        extra_kwargs = {
+            # Every writable field is required, because a PUT replaces the row it
+            # names (§ The API contract). Without this, a model default makes DRF
+            # treat the field as optional and a PUT quietly behaves like a PATCH —
+            # which would make the version the client is claiming mean less than
+            # it looks like it means.
+            "display_name": {"required": True, "allow_blank": True},
+            "locale": {"required": True},
+            "units": {"required": True},
+            # The bounds are the ones the database holds (D22). They are repeated
+            # here so that a value outside them is a per-field code rather than an
+            # IntegrityError, which is the division of labour D22 describes: the
+            # serializer produces a good message, the constraint protects the data.
+            "default_rest_seconds": {
+                "required": True,
+                "min_value": 0,
+                "max_value": MAX_REST_SECONDS,
+            },
+            "show_rir": {"required": True},
+            "body_weight": {
+                "required": True,
+                "allow_null": True,
+                "min_value": Decimal("0.01"),
+            },
+            "body_weight_follows_weigh_ins": {"required": True},
+        }
 
 
 class InvitationSerializer(serializers.ModelSerializer[Invitation]):

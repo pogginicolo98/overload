@@ -29,6 +29,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from overload.common.conditional import ConditionalMixin
+
 from .models import (
     Invitation,
     User,
@@ -124,21 +126,63 @@ class SignOutView(APIView):
 # first request it makes. The cookie is set whether or not anybody is signed in,
 # so the 401 that greets a cold start is also what makes signing in possible.
 @method_decorator(ensure_csrf_cookie, name="dispatch")
-class CurrentUserView(APIView):
+class CurrentUserView(ConditionalMixin, generics.RetrieveUpdateAPIView[User]):
+    """The account this session belongs to, and the only row it may edit.
+
+    A generic view rather than an APIView, because that is what lets the mixin of
+    D24 apply itself: it overrides `retrieve` and `update`, so the `ETag` and the
+    preconditions are properties of the view rather than lines somebody
+    remembered to write in a handler.
+    """
+
     permission_classes = (IsAuthenticated,)
+    serializer_class = UserSerializer
+    # PUT only. PATCH would invite the belief that a field left out is somehow
+    # exempt from the version the request is claiming, and § The API contract
+    # asks for a write that replaces the resource it addresses.
+    # RUF012 is suppressed below because it asks for a ClassVar annotation, and
+    # Django declares this as an instance variable on View — so mypy refuses the
+    # annotation ruff wants. The two disagree, and mypy wins: it is reading
+    # Django's own types rather than a general rule about class attributes.
+    http_method_names = ["get", "put", "head", "options"]  # noqa: RUF012
+
+    def get_object(self) -> User:
+        """Whoever is asking.
+
+        There is no other row reachable from here, which is the strongest form of
+        the check § Security asks for: not a filter that could be written wrongly,
+        but an address that can only name one person.
+        """
+        # IsAuthenticated has already refused an anonymous request, which is
+        # what makes this narrowing true rather than hopeful.
+        return cast(User, self.request.user)
 
     @extend_schema(
         responses={
             200: UserSerializer,
+            304: OpenApiResponse(description="Unchanged since the tag presented."),
             401: OpenApiResponse(description="Nobody is signed in."),
         },
         summary="The account this session belongs to",
     )
-    def get(self, request: Request) -> Response:
+    def get(self, request: Request, *args: object, **kwargs: object) -> Response:
         """Who is signed in, and the preferences the client renders with."""
-        # IsAuthenticated has already refused an anonymous request, which is
-        # what makes this narrowing true rather than hopeful.
-        return Response(UserSerializer(cast(User, request.user)).data)
+        return super().get(request, *args, **kwargs)
+
+    @extend_schema(
+        request=UserSerializer,
+        responses={
+            200: UserSerializer,
+            400: OpenApiResponse(description="The body was not accepted."),
+            401: OpenApiResponse(description="Nobody is signed in."),
+            412: OpenApiResponse(description="It changed since it was read."),
+            428: OpenApiResponse(description="An If-Match header is required."),
+        },
+        summary="Replace the profile, if it has not moved since it was read",
+    )
+    def put(self, request: Request, *args: object, **kwargs: object) -> Response:
+        """Write the display name and the preferences of D20's later steps."""
+        return super().put(request, *args, **kwargs)
 
 
 # One code for expired, consumed and unknown alike. Three would tell whoever is

@@ -118,6 +118,14 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
 - **Every model inherits `common.models.BaseModel`**, which supplies the UUIDv7
   key, `created_at`, `updated_at` and the `version` that D24's `ETag` is derived
   from. A model with its own primary key needs a reason in `docs/decisions.md`.
+- **`version` counts changes to the resource**, not touches to the row. A field
+  written by machinery rather than by a person — `last_login` is the first — is
+  written with `queryset.update()`, which does not go through `save()` and so
+  does not move the `ETag`. Otherwise signing in on a phone makes a profile write
+  queued in a browser fail with a `412` over a change nobody can see.
+- **Every writable view uses `common.conditional.ConditionalMixin`** (D24). It is
+  a mixin on the view rather than checks a handler remembers, because the one
+  endpoint where somebody forgot is the one that matters.
 - **A handle or an email address is a `LowercaseCharField` or a
   `LowercaseEmailField`** from `common.fields` (D48). Do not lower a value at a
   call site: the field covers every write and every lookup, and a call site is
@@ -219,7 +227,15 @@ because the symptom is what you will be looking at.
     because that class has no `json()`. Import the private name under
     `TYPE_CHECKING`; Python 3.14 evaluates annotations lazily, so it is never
     looked up at run time.
-15. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+15. **ruff and mypy disagree about `http_method_names`.** RUF012 asks for a
+    `ClassVar` annotation; Django declares it as an instance variable on `View`,
+    so mypy refuses one. mypy wins, because it is reading Django's own types
+    rather than applying a general rule — and the suppression is local, with the
+    reason beside it. *Symptom:* a fix for one tool breaking the other.
+16. **A comment beginning with the word ruff reads as a directive.** Writing
+    `# noqa on RUF012, because…` above a line makes ruff report an unused blanket
+    `noqa`. Put the word later in the sentence.
+17. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
 
@@ -232,9 +248,6 @@ the thing that needs it.
   exists. The session scheme is here because its client is the next thing built;
   authorization never inspects which credential arrived, so adding the token
   stays additive.
-- **The profile write** — D20's second and third steps, the display name and the
-  preferences. It is a `PUT /api/v1/me/`, which is the first resource write this
-  API has and therefore where D24's `ETag` and `If-Match` mixin arrives.
 - **Email** — the verified and pending fields exist and nothing writes them.
   Sending needs a provider, signed single-use tokens, and the clean degradation
   D20 asks for when none is configured.

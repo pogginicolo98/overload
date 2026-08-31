@@ -179,8 +179,39 @@ paths:
               schema:
                 $ref: '#/components/schemas/User'
           description: ''
+        '304':
+          description: Unchanged since the tag presented.
         '401':
           description: Nobody is signed in.
+    put:
+      operationId: me_update
+      description: Write the display name and the preferences of D20's later steps.
+      summary: Replace the profile, if it has not moved since it was read
+      tags:
+      - me
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: The body was not accepted.
+        '401':
+          description: Nobody is signed in.
+        '412':
+          description: It changed since it was read.
+        '428':
+          description: An If-Match header is required.
 components:
   schemas:
     Invitation:
@@ -316,11 +347,24 @@ components:
     User:
       type: object
       description: |-
-        The signed-in account, as it sees itself.
+        The signed-in account, as it sees itself and as it edits itself.
 
-        Read-only, and deliberately narrow: the permissions flags, the password and
-        everything Django keeps for its own bookkeeping are absent because no client
-        needs them, and a field that is not sent cannot be leaked.
+        One shape for reading and writing, so that the answer to a `PUT` is the same
+        thing a `GET` returns and a client needs one type for both.
+
+        Deliberately narrow: the permission flags, the password and everything Django
+        keeps for its own bookkeeping are absent because no client needs them, and a
+        field that is never sent cannot be leaked by a later mistake. The `version` is
+        absent too — a client reads it through the `ETag` and never as a field, so
+        there is one place it can come from.
+
+        **What cannot be written here**, and why:
+
+        - `username` — D19 allows changing it, and neither of D20's steps asks for it.
+          It belongs with a settings screen that can say plainly that changing a
+          handle breaks links already shared.
+        - `email` and `pending_email` — the first is the *verified* address. Setting
+          one means sending mail, which is its own piece of work.
       properties:
         id:
           type: string
@@ -333,7 +377,7 @@ components:
             shared.
         display_name:
           type: string
-          readOnly: true
+          maxLength: 50
         email:
           type: string
           format: email
@@ -345,28 +389,22 @@ components:
           readOnly: true
           nullable: true
         locale:
-          allOf:
-          - $ref: '#/components/schemas/LocaleEnum'
-          readOnly: true
+          $ref: '#/components/schemas/LocaleEnum'
         units:
-          allOf:
-          - $ref: '#/components/schemas/UnitsEnum'
-          readOnly: true
+          $ref: '#/components/schemas/UnitsEnum'
         default_rest_seconds:
           type: integer
-          readOnly: true
+          maximum: 3600
+          minimum: 0
         show_rir:
           type: boolean
-          readOnly: true
         body_weight:
           type: string
           format: decimal
           pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
-          readOnly: true
           nullable: true
         body_weight_follows_weigh_ins:
           type: boolean
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -384,6 +422,56 @@ components:
       - show_rir
       - units
       - username
+    UserRequest:
+      type: object
+      description: |-
+        The signed-in account, as it sees itself and as it edits itself.
+
+        One shape for reading and writing, so that the answer to a `PUT` is the same
+        thing a `GET` returns and a client needs one type for both.
+
+        Deliberately narrow: the permission flags, the password and everything Django
+        keeps for its own bookkeeping are absent because no client needs them, and a
+        field that is never sent cannot be leaked by a later mistake. The `version` is
+        absent too — a client reads it through the `ETag` and never as a field, so
+        there is one place it can come from.
+
+        **What cannot be written here**, and why:
+
+        - `username` — D19 allows changing it, and neither of D20's steps asks for it.
+          It belongs with a settings screen that can say plainly that changing a
+          handle breaks links already shared.
+        - `email` and `pending_email` — the first is the *verified* address. Setting
+          one means sending mail, which is its own piece of work.
+      properties:
+        display_name:
+          type: string
+          maxLength: 50
+        locale:
+          $ref: '#/components/schemas/LocaleEnum'
+        units:
+          $ref: '#/components/schemas/UnitsEnum'
+        default_rest_seconds:
+          type: integer
+          maximum: 3600
+          minimum: 0
+        show_rir:
+          type: boolean
+        body_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        body_weight_follows_weigh_ins:
+          type: boolean
+      required:
+      - body_weight
+      - body_weight_follows_weigh_ins
+      - default_rest_seconds
+      - display_name
+      - locale
+      - show_rir
+      - units
   securitySchemes:
     cookieAuth:
       type: apiKey
