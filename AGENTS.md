@@ -348,6 +348,10 @@ retrofitting i18n means touching every component written without it.
 - What the API returns is data, not copy: it sends identifiers and values, and the
   client decides the words. Error responses carry a stable machine-readable code
   the client can translate — not a sentence for the user.
+- **Mail is the exception, and the only one.** There is nothing on the other end
+  to translate a message, so the server renders it from a template per language,
+  chosen by the `locale` on the recipient's profile (D57). That is why `locale` is
+  a field and not a browser header.
 - The exact library, the catalog layout and the key naming go in the client's own
   `AGENTS.md`, when that client exists.
 
