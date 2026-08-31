@@ -28,4 +28,11 @@ __pycache__/
 # Django's collected static files, produced by a build and never committed
 staticfiles/
 
-# Node and mobile ignores are added with the app that needs them.
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+# Vite's own cache, which is not the dist/.vite/ manifest a build writes
+node_modules/.vite/
+
+# Mobile ignores are added with the app that needs them.

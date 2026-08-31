@@ -1,0 +1,25 @@
+{
+  "app": { "name": "Overload" },
+  "language": { "label": "Language", "en": "English", "it": "Italiano" },
+  "signIn": {
+    "title": "Sign in",
+    "usernameOrEmail": "Username or email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "usernameOrEmailRequired": "Enter your username or your email address.",
+    "passwordRequired": "Enter your password."
+  },
+  "home": {
+    "greeting": "Hello, {{name}}",
+    "signOut": "Sign out"
+  },
+  "errors": {
+    "invalid_credentials": "Those details do not match an account.",
+    "throttled": "Too many attempts. Wait a moment and try again.",
+    "validation_failed": "Check the fields above.",
+    "not_authenticated": "Your session has ended. Sign in again.",
+    "network_error": "No connection. Check your network and try again.",
+    "unexpected_error": "Something went wrong. Try again."
+  }
+}

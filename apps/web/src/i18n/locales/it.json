@@ -1,0 +1,25 @@
+{
+  "app": { "name": "Overload" },
+  "language": { "label": "Lingua", "en": "English", "it": "Italiano" },
+  "signIn": {
+    "title": "Accedi",
+    "usernameOrEmail": "Nome utente o email",
+    "password": "Password",
+    "submit": "Accedi",
+    "submitting": "Accesso in corso…",
+    "usernameOrEmailRequired": "Inserisci il nome utente o l'indirizzo email.",
+    "passwordRequired": "Inserisci la password."
+  },
+  "home": {
+    "greeting": "Ciao, {{name}}",
+    "signOut": "Esci"
+  },
+  "errors": {
+    "invalid_credentials": "Questi dati non corrispondono a nessun account.",
+    "throttled": "Troppi tentativi. Aspetta un momento e riprova.",
+    "validation_failed": "Controlla i campi qui sopra.",
+    "not_authenticated": "La sessione è scaduta. Accedi di nuovo.",
+    "network_error": "Nessuna connessione. Controlla la rete e riprova.",
+    "unexpected_error": "Qualcosa è andato storto. Riprova."
+  }
+}

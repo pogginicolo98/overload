@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+/*
+ * Tailwind 4 is configured in CSS rather than in a JavaScript file. Only what
+ * is actually used lives here; a palette invented before there are screens to
+ * use it on would be a design nobody has made.
+ */
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/*
+ * The interface is used one-handed on a phone (§ What this repo is), so a tap
+ * must never be answered by a browser zoom: iOS zooms into any input whose text
+ * is smaller than 16px.
+ */
+input,
+select,
+textarea {
+  font-size: max(1rem, 16px);
+}

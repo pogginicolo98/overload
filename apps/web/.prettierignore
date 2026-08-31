@@ -1,0 +1,4 @@
+dist
+# Written by openapi-typescript from the committed schema (D26), in whatever
+# shape that tool prints.
+src/api/schema.d.ts
