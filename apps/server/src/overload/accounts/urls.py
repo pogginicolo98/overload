@@ -15,9 +15,11 @@ from .views import (
     InvitationCheckView,
     InvitationsView,
     InvitationView,
+    PendingEmailView,
     RegisterView,
     SignInView,
     SignOutView,
+    VerifyEmailView,
 )
 
 urlpatterns = [
@@ -29,7 +31,9 @@ urlpatterns = [
         InvitationCheckView.as_view(),
         name="invitation-check",
     ),
+    path("auth/verify-email/", VerifyEmailView.as_view(), name="verify-email"),
     path("me/", CurrentUserView.as_view(), name="current-user"),
+    path("me/email/", PendingEmailView.as_view(), name="pending-email"),
     path("invitations/", InvitationsView.as_view(), name="invitations"),
     path("invitations/<uuid:pk>/", InvitationView.as_view(), name="invitation"),
 ]

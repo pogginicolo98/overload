@@ -165,3 +165,22 @@ class RegistrationSerializer(serializers.Serializer[dict[str, str]]):
                 list(refused.messages), code="password_rejected"
             ) from refused
         return value
+
+
+class PendingEmailSerializer(serializers.Serializer[dict[str, str]]):
+    """An address to verify, and the password that says it is really you.
+
+    D20 asks for the password again on a change of email, inside a valid session.
+    With a year-long session on a phone that lives in a gym bag, that is the
+    difference between somebody finding an unlocked phone and somebody taking
+    over the account — a verified address can be used to sign in.
+    """
+
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+
+
+class VerifyEmailSerializer(serializers.Serializer[dict[str, str]]):
+    """The token out of the link in the message."""
+
+    token = serializers.CharField(write_only=True)

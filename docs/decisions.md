@@ -2209,3 +2209,49 @@ it is revocable, and one of the two simply expires unused.
 - The consequence of D10 that this reverses is the only one; the rest of D10 —
   no public registration, the link travelling through whatever chat the two
   people already use, the instance closed by default — stands unchanged.
+
+## D57 — Mail is the one place the server owns the words
+
+*2026-08-31*
+
+Amends § Localization, which reads as though the server never produces copy.
+
+**Decision.** An email is rendered from a template per language,
+`verify-email.<locale>.subject.txt` and `.body.txt`, chosen by the `locale` on
+the recipient's profile. Django's `gettext` machinery — `.po` catalogues,
+`compilemessages`, a step in CI to check they compile — is not adopted.
+
+**Why the server has to own them at all.** § Localization says the API sends
+identifiers and values and the client decides the words, and that holds for every
+endpoint: an error carries a `code`, never a sentence. Mail is the case the
+principle does not cover, because there is nothing on the other end to translate
+it. The server has to produce a sentence, in a language, and the language it
+should use is already on the profile — which is one of the reasons `locale` is a
+field rather than a browser header.
+
+**Why a template per language and not `gettext`.** It is the smallest machine
+that solves the problem. One message, two languages, two files each: adding a
+language means adding files, which is the same discipline the client's catalogues
+already have. `gettext` brings an extraction step, a compile step, a binary
+artefact to keep out of the repository or in it, and a CI check that the
+catalogues still compile — for a single message.
+
+**And the honest counter-argument**, since § Code standards asks for the
+condition that would overturn a choice: the day these messages number ten,
+`gettext` was the right answer from the start, because a translator wants one
+catalogue and not thirty files. That day the migration is mechanical, and it will
+be made knowing how many messages there actually are rather than guessing now.
+The condition to watch is the count.
+
+**Consequences.**
+
+- **A missing template is a failure, not a fallback to English.** A person who set
+  their language to Italian and received English would have been told, quietly,
+  that the setting does not work. The renderer raises, and there is a test that a
+  template exists for every language the client offers.
+- The subject and the body are separate templates, which is what Django's own
+  password-reset machinery does. One file whose first line is the subject would be
+  shorter and would need a comment explaining it.
+- § Localization gains a sentence saying this, so that the next person does not
+  read "the client decides the words" and wonder how mail happens.
+- Nothing about the client changes. It still receives codes and never sentences.

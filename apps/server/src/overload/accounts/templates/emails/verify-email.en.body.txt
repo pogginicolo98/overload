@@ -1,0 +1,10 @@
+Hello {{ name }},
+
+Somebody — you, we hope — added this address to an Overload account. Follow the
+link below to confirm it:
+
+{{ link }}
+
+The link stops working in {{ days }} days. If it was not you, ignore this
+message: nothing changes until the link is followed, and the address is not used
+for anything until then.
