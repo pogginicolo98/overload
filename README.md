@@ -6,10 +6,10 @@ data. Built for its author and a small group of friends, each with their own
 account and their own private training log. It is used mostly from a phone, so
 the web UI is mobile-first and native apps are planned on the same backend.
 
-> **Status: the backend has just started.** `apps/server` holds the user model
-> and the API's first endpoints — signing in, signing out, and who is signed in.
-> There is no client yet, and most of this repository is still the decisions
-> that shape the project. Working with an AI coding agent? Start from
+> **Status: it signs you in, and nothing else yet.** `apps/server` holds the
+> user model and the API's first endpoints; `apps/web` is a login page against
+> them. None of the training log exists, and much of this repository is still the
+> decisions that shape the project. Working with an AI coding agent? Start from
 > `AGENTS.md`.
 
 ## Layout
@@ -23,7 +23,7 @@ A single repository for every part of the product:
 | `apps/mobile` | Android app, built second   | React Native       |
 
 One backend serves all the clients through a versioned REST API, and the clients
-ship in Italian and English. Only `apps/server` exists so far, and each part
+ship in Italian and English. `apps/server` and `apps/web` exist; each part
 arrives with its own setup instructions in its own `AGENTS.md`.
 
 ## Documents
@@ -32,6 +32,7 @@ arrives with its own setup instructions in its own `AGENTS.md`.
 | -------------------------------- | ----------------------------------------------------- |
 | `AGENTS.md`                      | conventions and rules, for agents and humans alike    |
 | `apps/server/AGENTS.md`          | the backend: commands, stack, layout, traps           |
+| `apps/web/AGENTS.md`             | the web client: the same, for the browser             |
 | `docs/decisions.md`              | why the project is set up the way it is, append-only  |
 | `docs/domain-model.md`           | the data the product is about, and its invariants     |
 | `docs/backlog.md`                | known work parked for later, with the evidence for it |
