@@ -22,3 +22,13 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 
 X_FRAME_OPTIONS = "DENY"
+
+# D52: Caddy is the only thing that talks to this process, so the address on the
+# socket is always the proxy's and a per-address rate limit would put every
+# client in one bucket. One hop back is the client. Safe only because the proxy
+# rewrites X-Forwarded-For on every request — the same caveat as the header
+# above, and the same consequence if this process is ever exposed directly.
+REST_FRAMEWORK = {
+    **REST_FRAMEWORK,  # noqa: F405
+    "NUM_PROXIES": 1,
+}

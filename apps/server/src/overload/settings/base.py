@@ -30,6 +30,8 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.sessions",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "drf_spectacular",
     "overload.common",
     "overload.accounts",
 ]
@@ -88,6 +90,76 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
     "django.contrib.auth.hashers.ScryptPasswordHasher",
 ]
+
+# Signing in accepts a username or a verified email (D20). The admin gets the
+# same behaviour, which is a small bonus rather than a decision.
+AUTHENTICATION_BACKENDS = [
+    "overload.accounts.backends.UsernameOrEmailBackend",
+]
+
+# D18: about a year, refreshed on use, because this is an application opened
+# when somebody goes to the gym rather than a website. It is applied to the
+# session at sign-in rather than through SESSION_COOKIE_AGE, which is one
+# setting for the whole site: a year-long cookie on a phone that logs sets is a
+# different risk from one on a laptop that can change anybody's password, and
+# the admin keeps Django's two weeks.
+OVERLOAD_SESSION_SECONDS = 60 * 60 * 24 * 365
+SESSION_SAVE_EVERY_REQUEST = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+
+# D52. Not the default LocMemCache, which is a dictionary inside one process:
+# Gunicorn runs several, so a rate limit counted there would be multiplied by
+# the worker count and would change silently the day that count did. The table
+# is created by a migration in `common`, so it arrives with the migrate step
+# D35 already runs rather than as a second command to remember.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "cache_entry",
+    }
+}
+
+REST_FRAMEWORK = {
+    # A cookie, per D18. The token of the native client is added beside this one
+    # when that client exists, and authorization never inspects which arrived.
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.SessionAuthentication",
+    ],
+    # The safe default: an endpoint is closed unless it says otherwise, so
+    # forgetting to think about permissions fails shut (§ Security).
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+    # JSON and nothing else. The browsable API is a debugging tool and is added
+    # in local.py, where it cannot be reached from outside.
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "EXCEPTION_HANDLER": "overload.common.errors.exception_handler",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "DEFAULT_THROTTLE_RATES": {
+        # Two windows per identity, because a per-minute limit alone still
+        # allows thousands of guesses a day against one account — and with
+        # Argon2 (D51) each of those costs the server 46 MiB.
+        "sign_in_username_minute": "5/min",
+        "sign_in_username_hour": "30/hour",
+        "sign_in_address": "20/min",
+    },
+    # No proxy in front by default, so the address is the one on the socket.
+    # production.py raises this; D52 says why it matters.
+    "NUM_PROXIES": 0,
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Overload API",
+    "VERSION": "v1",
+    "DESCRIPTION": "The backend every Overload client talks to.",
+    # The schema is a file committed to specs/ and compared by CI (D26). It is
+    # not served: an endpoint nobody consumes is surface nobody watches.
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": "/api/v[0-9]",
+    "COMPONENT_SPLIT_REQUEST": True,
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {

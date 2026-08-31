@@ -1,0 +1,174 @@
+openapi: 3.0.3
+info:
+  title: Overload API
+  version: v1
+  description: The backend every Overload client talks to.
+paths:
+  /api/v1/auth/sign-in/:
+    post:
+      operationId: auth_sign_in_create
+      description: Start a session, and answer with the account it belongs to.
+      summary: Sign in with a username or a verified email address
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: The body was not accepted.
+        '401':
+          description: Those credentials do not match.
+        '429':
+          description: Too many attempts.
+  /api/v1/auth/sign-out/:
+    post:
+      operationId: auth_sign_out_create
+      description: Flush the session, so the cookie left in the browser is worthless.
+      summary: End the current session
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: The session is over.
+  /api/v1/me/:
+    get:
+      operationId: me_retrieve
+      description: Who is signed in, and the preferences the client renders with.
+      summary: The account this session belongs to
+      tags:
+      - me
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '401':
+          description: Nobody is signed in.
+components:
+  schemas:
+    LocaleEnum:
+      enum:
+      - en
+      - it
+      type: string
+      description: |-
+        * `en` - English
+        * `it` - Italiano
+    SignInRequest:
+      type: object
+      description: |-
+        Credentials. D20 asks the form for "username or email", so the field is
+        named for what it holds rather than for one of the two things it accepts.
+      properties:
+        username_or_email:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - username_or_email
+    UnitsEnum:
+      enum:
+      - metric
+      - imperial
+      type: string
+      description: |-
+        * `metric` - Metric
+        * `imperial` - Imperial
+    User:
+      type: object
+      description: |-
+        The signed-in account, as it sees itself.
+
+        Read-only, and deliberately narrow: the permissions flags, the password and
+        everything Django keeps for its own bookkeeping are absent because no client
+        needs them, and a field that is not sent cannot be leaked.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+          description: The login and the public handle. Changing it breaks links already
+            shared.
+        display_name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        pending_email:
+          type: string
+          format: email
+          readOnly: true
+          nullable: true
+        locale:
+          allOf:
+          - $ref: '#/components/schemas/LocaleEnum'
+          readOnly: true
+        units:
+          allOf:
+          - $ref: '#/components/schemas/UnitsEnum'
+          readOnly: true
+        default_rest_seconds:
+          type: integer
+          readOnly: true
+        show_rir:
+          type: boolean
+          readOnly: true
+        body_weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        body_weight_follows_weigh_ins:
+          type: boolean
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body_weight
+      - body_weight_follows_weigh_ins
+      - created_at
+      - default_rest_seconds
+      - display_name
+      - email
+      - id
+      - locale
+      - pending_email
+      - show_rir
+      - units
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
