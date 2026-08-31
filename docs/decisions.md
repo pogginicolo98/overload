@@ -1900,3 +1900,115 @@ break.
   rather than assumed, because the configuration is validated only on the
   default branch and a wrong value would have disabled Dependabot's version
   updates entirely, silently, on both ecosystems.
+
+## D51 — Argon2 is sized for the machine that has to run it
+
+*2026-08-30*
+
+Details D19, which chose Argon2id and left its cost parameters at Django's
+defaults.
+
+**Decision.** The password hasher declares its own parameters:
+`memory_cost=47104` (46 MiB), `time_cost=1`, `parallelism=1`. Django's defaults —
+100 MiB, `time_cost=2`, `parallelism=8` — are not used.
+
+**Why.** D17 targets a VPS of around five euros a month with one or two
+gigabytes of memory. Django's default allocates **100 MiB for every password
+verification**, and eight lanes of parallelism cannot do anything useful on one
+or two vCPUs; they are overhead.
+
+The number that matters is not the memory of a successful sign-in, it is the
+memory of a *failed* one. A verification costs the same whether the password was
+right or wrong, so anyone who can reach the endpoint can spend 100 MiB per
+request without knowing a single credential. Three Gunicorn workers verifying at
+the same time is 300 MiB, before Django and before PostgreSQL. **A password
+hasher is a deliberate amplifier, and the sign-in endpoint is what points it at
+the internet** — which is why this is settled in the change that publishes that
+endpoint, and not earlier: until now the only consumer was the admin, used by
+one person.
+
+**Why these numbers.** They are one of the pairs OWASP publishes for Argon2id,
+so this is a documented configuration rather than one invented here. Measured
+locally, five hashes each:
+
+| Parameters                           | MiB per hash | ms per hash |
+| ------------------------------------ | -----------: | ----------: |
+| Django default — m=100 MiB, t=2, p=8 |          100 |          28 |
+| **m=46 MiB, t=1, p=1**               |       **46** |      **23** |
+| m=19 MiB, t=2, p=1                   |           19 |          14 |
+| m=45 MiB, t=2, p=1                   |           45 |          39 |
+
+Less than half the memory for about the same time, and it is still Argon2id —
+resistance by construction rather than by iteration count, which is the whole
+reason D19 chose it over PBKDF2.
+
+**Consequences.**
+
+- **The choice is reversible, and cheaply.** Django compares the parameters of a
+  stored hash against the configured hasher and rehashes on the next successful
+  sign-in, which is the same mechanism that migrates PBKDF2 to Argon2 and is
+  already covered by a test. Measuring on the real machine and moving these
+  numbers later costs nothing.
+- The numbers should be measured on the VPS rather than inherited from this
+  table, which was produced on a developer's laptop. That is a task for the
+  first deployment, not a reason to guess differently now.
+- The hasher is ours, so it is a class in `accounts` rather than a settings
+  string, and the parameters are visible next to the reason for them.
+
+## D52 — The rate limiter keeps its counters in the database
+
+*2026-08-30*
+
+Follows from D20, which requires the sign-in endpoint to be rate limited from
+the first release, and constrained by D17, which keeps the runtime small.
+
+**Decision.** Throttling goes through Django's cache framework with
+`django.core.cache.backends.db.DatabaseCache` — a table in PostgreSQL. Not the
+default `LocMemCache`, and not Redis.
+
+**Why not the default.** A limiter counts, and the count has to be visible to
+every process that answers a request. Gunicorn (D35) runs several workers, and
+`LocMemCache` is a dictionary inside one process, so each worker counts only
+what it happened to see. With three workers a limit of five per minute is really
+up to fifteen, it is not deterministic because it depends on how requests
+happened to land, and it changes silently the day the worker count does.
+
+**That is the objection, and it is not that the limit is loose.** It is that the
+limit says one thing and does another — the same failure D22 avoids by putting
+invariants in the database rather than in a serializer. A security control
+nobody can state the value of is not a control.
+
+**Why not Redis.** It is the usual answer and it would work. It is also a
+process and something like fifty to a hundred megabytes on a machine that has
+one or two gigabytes, to count a handful of sign-in attempts. D17 describes a
+deliberate progression towards heavier infrastructure, and a counter is not the
+thing that should trigger it.
+
+**Why not the reverse proxy.** Caddy's rate limiting is not in the standard
+build, which costs the operational simplicity D35 bought with it. More
+importantly a proxy cannot see the request body, so it can limit by address and
+by path but never by submitted username — and the per-username limit is exactly
+what protects one account from being guessed at from many addresses.
+
+**What it costs.** Two queries per throttled request, against the primary
+database. Measured against what it sits next to — a 23 ms Argon2 hash (D51) and
+a network round trip — it is noise, and the throttle is only on the
+authentication endpoints rather than on the whole API.
+
+**Consequences.**
+
+- The cache table is created by a migration rather than by the documented
+  `createcachetable`, so it arrives with the `migrate` that D35 already makes an
+  explicit deployment step instead of being a second command to remember. That
+  is a deliberate departure from the documented route, for the reason that a
+  step which has to be remembered is a step that will one day be skipped.
+- **A per-address limit behind a reverse proxy needs `NUM_PROXIES`.** D35 puts
+  Caddy in front, so Django sees the proxy's address and every client would
+  share one bucket: useless if the limit is loose, a self-inflicted denial of
+  service if it is tight. This carries the same caveat already written beside
+  `SECURE_PROXY_SSL_HEADER` — it is safe only because the proxy rewrites the
+  header on every request, and an application exposed directly would let anyone
+  choose the address they are counted under.
+- When a real caching need appears — the aggregations of D25, the session
+  prefetch of D21 — a database cache is the wrong tool for that volume, and that
+  is the moment Redis gets its own entry. This decision does not pre-empt it.
