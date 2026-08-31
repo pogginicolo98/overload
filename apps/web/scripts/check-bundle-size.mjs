@@ -15,7 +15,10 @@ import { readFile } from "node:fs/promises";
 import { argv, exit } from "node:process";
 import { gzipSync } from "node:zlib";
 
-const LIMIT_BYTES = 200 * 1024;
+// D55 raised this from D32's 200 KB. It is insurance rather than a target: the
+// number that matters is measured on a phone on gym wireless, and until then the
+// figure to compare against is what the login page cost, which was 131 KB.
+const LIMIT_BYTES = 300 * 1024;
 const DIST = new URL("../dist/", import.meta.url);
 
 /** gzip and not brotli: Caddy serves both, and gzip is the larger of the two,
@@ -60,7 +63,8 @@ if (total > LIMIT_BYTES) {
   console.error(
     `\nThe initial load is ${kib(total - LIMIT_BYTES)} over the budget of D32.\n` +
       "Either something loads on demand instead, or a lighter dependency does " +
-      "the job, or D32 gets a new entry raising the ceiling with its reason.\n" +
+      "the job, or docs/decisions.md gets a new entry raising the ceiling with " +
+      "its reason (D32, D55).\n" +
       "Moving the number is allowed. Moving it silently is not.",
   );
   exit(1);

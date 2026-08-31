@@ -2108,3 +2108,47 @@ fidelity worth paying for.
 - **If the frontend is ever served from a different origin** — a CDN, a separate
   static host — this entry and D18's escape hatch are reopened together, because
   that is a change to authentication rather than to deployment.
+
+## D55 — The bundle ceiling moves to 300 KB, and stays a failing check
+
+*2026-08-31*
+
+Amends D32, which set it at 200 KB and said in the same breath that moving it is
+allowed and moving it silently is not.
+
+**Decision.** The ceiling is 300 KB compressed. The check still fails the build.
+
+**Why.** D32's number was chosen before there was a client to measure, which is
+the honest description of every number chosen that way. It is not currently
+binding — the login page is 131 KB, and the pieces still to come that land in the
+*initial* load are small: a router, a store, an IndexedDB wrapper, the persisted
+query cache.
+
+But "not currently binding" is a poor reason to leave an unmeasured number
+standing between the work and a decision about a dependency, and the two ways of
+being wrong do not cost the same. A ceiling that is too generous costs some
+kilobytes nobody notices. One that is too tight costs an argument about a library
+in the middle of building a screen, at the moment when the least is known about
+whether the library is worth it — and it invites the answer this project should
+never reach for, which is to quietly stop looking at the number.
+
+**What is deliberately kept.** The check still fails the build. D32's argument
+for that is untouched and is the whole value of a budget: it gets worse thirty
+kilobytes at a time, each one individually reasonable, and only a failing check
+turns the number into a fact rather than an intention. **Raising a ceiling is not
+the same as removing one**, and the difference is that this entry exists.
+
+**What will settle the real number.** A measurement, not a judgement: the primary
+user's own phone, on the wireless network of the gym they train in, opening the
+screen that matters. D15 already requires that visit for the timer's foreground
+assumption, and this is a second thing to bring back from it. Until then 300 KB
+is insurance rather than a target, 131 KB is the number to compare against, and
+the entry that raises the ceiling again has to say what the increase bought.
+
+**Consequences.**
+
+- Routes other than the logging screen still load on demand, per D32. The ceiling
+  protects the initial load; it does not license putting the charts inside it.
+- The check prints its per-file breakdown on every run, so the trend is visible
+  without anybody going to look for it. That is what makes the difference between
+  a ceiling and a cliff.
