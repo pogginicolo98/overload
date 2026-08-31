@@ -52,6 +52,7 @@ Run from `apps/web`.
 | `pnpm run build`       | type check, then a production build               |
 | `pnpm run budget`      | measure the initial load against D32's 200 KB     |
 | `pnpm run api-types`   | regenerate `src/api/schema.d.ts` from `specs/`    |
+| `uv run tools/icons/generate.py` | regenerate `public/` from the icon master (from the repository root) |
 | `pnpm run lint`        | ESLint, including the type-aware and a11y rules   |
 | `pnpm run format`      | Prettier, writing                                 |
 | `pnpm run types`       | `tsc --noEmit`                                    |
@@ -73,6 +74,7 @@ pnpm run lint && pnpm run format:check && pnpm run types \
 ```
 apps/web/
 ├── index.html            the only HTML; Vite takes it from here
+├── public/               generated icons — see § The icons
 ├── vite.config.ts        the plugins, the API proxy (D54), Vitest
 ├── eslint.config.js      flat config; type-aware rules and jsx-a11y
 ├── scripts/              the bundle budget check (D32)
@@ -93,6 +95,32 @@ Tests sit beside what they test, as `*.test.ts` or `*.test.tsx`. That differs
 from `apps/server`, where they live outside `src/` for a reason that does not
 apply here: there is no installable package to be exercised instead of the
 source tree.
+
+## The icons
+
+`assets/app-icon.png` at the repository root is the master, and everything in
+`public/` is derived from it by `tools/icons/generate.py`. **Do not edit
+`public/` by hand**: a new design is a new master and one command.
+
+Three things that script knows, and that an online generator got wrong when this
+set was first produced:
+
+- **The master's corners are black, not transparent.** Whatever made it
+  flattened the rounded artwork onto black, which is invisible in a file browser
+  and wrong on a home screen: a launcher applies its own mask and the black
+  wedges show. Every icon written is filled out to a full square in the
+  background colour, which is also what a `maskable` icon has to be.
+- **The corner is found by filling inwards from each corner**, not by how dark a
+  pixel is. The glyph's brown is *darker* than the anti-aliased edge, so a
+  brightness threshold erases the artwork and keeps the corner. That was tried,
+  and the icon came out blank.
+- **The icons are not precached by the service worker.** They are not the shell:
+  the launcher has the icon once the application is installed, and `icon-512.png`
+  is 187 KiB. A web font, if one is ever added, would belong there.
+
+The palette lives in the artwork and is sampled rather than typed: cream
+`#f9e1c0`, ink `#4e3930`, red `#840122`. `tools/icons/generate.py` prints the
+background it found, and `vite.config.ts` carries the two the manifest needs.
 
 ## Conventions
 
@@ -179,10 +207,18 @@ because the symptom is what you will be looking at.
   page has nothing to queue.
 - **`ETag` and `If-Match` in the client wrapper** (D24) — with the first resource
   write. Nothing the API serves has a version yet.
-- **The PWA manifest and the service worker** (D15, D29). The plugin is chosen
-  and the work is small, and it is not here because **an installable application
-  needs an icon and nobody has drawn one**: a blank tile on a home screen is
-  worse than not being installable. It arrives with that icon.
+- **A prompt when a new version is waiting.** `registerType` is `prompt` and
+  nothing prompts, which is the conservative half of that pair: a new service
+  worker installs, waits, and takes over the next time the application is
+  opened. `autoUpdate` can reload the page under somebody, and this is used
+  between two sets with a timer running (D31). The prompt arrives when there is
+  a reason to interrupt somebody.
+- **An Android adaptive icon and a monochrome notification icon.** Both belong to
+  `apps/mobile`, and neither can be derived from the master as it stands: an
+  adaptive icon needs the glyph alone on transparency, and a notification icon
+  needs a silhouette, because Android renders a full-colour one as a white blob.
+  Worth exporting from the design source while it still exists rather than
+  reconstructing later.
 - **Radix beyond the label.** D28 keeps Radix for focus management, keyboard
   handling and escape semantics — a dialog, a menu, a select. A login form has
   none of those, and `class-variance-authority` likewise waits for a component
