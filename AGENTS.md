@@ -4,11 +4,12 @@ Rules and conventions for this repository, written for AI coding agents (Claude
 Code, Codex, and others) and equally binding on a human contributor. `CLAUDE.md`
 imports this file rather than repeating it, so there is one source of truth.
 
-**The only code in this repository is `apps/server`**, which holds the user
-model and the API's first endpoints and carries an `AGENTS.md` of its own. There
-is no client yet, and everything else here is a decision taken and not yet
-built. The reasoning behind each one is in `docs/decisions.md`; read it before
-reopening a settled trade-off.
+**Two of the three applications exist.** `apps/server` holds the user model and
+the API's first endpoints; `apps/web` signs in against them. `apps/mobile` does
+not exist, and everything else here is a decision taken and not yet built. Each
+application carries an `AGENTS.md` of its own. The reasoning behind every
+decision is in `docs/decisions.md`; read it before reopening a settled
+trade-off.
 
 ## What this repo is
 
@@ -38,7 +39,12 @@ Everything that exists today:
 | `README.md`                        | the human entry point                               |
 | `LICENSE`                          | AGPL-3.0-or-later                                   |
 | `apps/server/`                     | the backend REST API — see its own `AGENTS.md`      |
+| `apps/web/`                        | the browser client — see its own `AGENTS.md`        |
 | `specs/api-v1.yml`                 | the generated API contract, compared by CI          |
+| `assets/`                          | the palette and the icon art every client derives from |
+| `tools/`                           | one-off scripts, run by hand, shipped to nobody     |
+| `package.json`, `pnpm-workspace.yaml` | the JavaScript workspace and one lock file (D33)  |
+| `.nvmrc`                           | the Node line every workspace runs on               |
 | `docs/decisions.md`                | why the project is set up this way — append-only    |
 | `docs/domain-model.md`             | the shape of the data and the invariants it keeps   |
 | `docs/backlog.md`                  | project work parked for later, committed            |
@@ -48,8 +54,9 @@ Everything that exists today:
 | `.github/dependabot.yml`           | grouped dependency updates, per ecosystem           |
 | `.gitignore`, `.editorconfig`      | ignore and editor rules shared by every app         |
 
-And the layout of the product. The backend exists; each client arrives with its
-own `AGENTS.md` and a row above, on the day it is built:
+And the layout of the product. The backend and the web client exist; the mobile
+client arrives with its own `AGENTS.md` and a row above, on the day it is
+built:
 
 | Path          | What                      | Stack              |
 | ------------- | ------------------------- | ------------------ |

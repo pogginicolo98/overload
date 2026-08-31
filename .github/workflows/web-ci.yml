@@ -1,0 +1,128 @@
+# The web client's gate (D39). Like the server's, it runs on every pull request
+# and decides for itself whether this change touches it (D49) — a workflow
+# filtered with paths: produces no check at all when it does not match, and a
+# required check that never reports blocks the pull request for ever.
+name: web
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: lint, types, tests and budget
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The scope step diffs against the base commit, and a shallow clone
+          # has nothing to compare with.
+          fetch-depth: 0
+
+      - name: Decide whether this change touches the web client
+        id: scope
+        working-directory: ${{ github.workspace }}
+        env:
+          BASE: >-
+            ${{ github.event_name == 'pull_request'
+                && github.event.pull_request.base.sha
+                || github.event.before }}
+          HEAD: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          empty_sha=0000000000000000000000000000000000000000
+          if [ -z "${BASE:-}" ] || [ "${BASE}" = "${empty_sha}" ]; then
+            echo "No base commit to compare against. Running everything."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "${BASE}^{commit}" 2>/dev/null; then
+            echo "Base commit ${BASE} is not in this clone. Running everything."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # specs/ is in scope because the client's types are generated from it
+          # (D30): a change to the contract has to break this build.
+          changed=$(git diff --name-only "${BASE}" "${HEAD}" -- \
+            apps/web specs package.json pnpm-lock.yaml pnpm-workspace.yaml \
+            .github/workflows/web-ci.yml)
+
+          if [ -n "${changed}" ]; then
+            echo "In scope, so the checks below run:"
+            echo "${changed}" | sed 's/^/  /'
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing under apps/web changed. The checks below are skipped,"
+            echo "and this job still reports, which is the point of D49."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # D33: the official action rather than installing pnpm by hand, and before
+      # setup-node, which needs the pnpm binary to find the store it caches.
+      # The version comes from packageManager in the root package.json.
+      - name: Install pnpm
+        if: steps.scope.outputs.changed == 'true'
+        uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+
+      - name: Install Node
+        if: steps.scope.outputs.changed == 'true'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - name: Install the locked dependencies
+        if: steps.scope.outputs.changed == 'true'
+        # --frozen-lockfile refuses to resolve anything, so a dependency added
+        # without locking it fails here rather than arriving on somebody else's
+        # machine as a different version.
+        run: pnpm install --frozen-lockfile
+        working-directory: ${{ github.workspace }}
+
+      - name: Check that the generated API types match the schema
+        if: steps.scope.outputs.changed == 'true'
+        # D30 is what makes the committed schema worth generating: a field
+        # renamed in the backend breaks this build, in the same pull request as
+        # the change. That only holds if the generated file is current.
+        run: |
+          pnpm run api-types
+          git diff --exit-code src/api/schema.d.ts
+
+      - name: Lint
+        if: steps.scope.outputs.changed == 'true'
+        run: pnpm run lint
+
+      - name: Check formatting
+        if: steps.scope.outputs.changed == 'true'
+        run: pnpm run format:check
+
+      - name: Check types
+        if: steps.scope.outputs.changed == 'true'
+        run: pnpm run types
+
+      - name: Run the tests
+        if: steps.scope.outputs.changed == 'true'
+        run: pnpm run test
+
+      - name: Build, and measure the initial load against the budget
+        if: steps.scope.outputs.changed == 'true'
+        # D32: the budget only exists because this step fails. It gets worse
+        # thirty kilobytes at a time, each one individually reasonable.
+        run: |
+          pnpm run build
+          pnpm run budget

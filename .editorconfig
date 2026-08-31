@@ -18,3 +18,7 @@ trim_trailing_whitespace = false
 [*.py]
 # PEP 8, which every Python tool in the project assumes.
 indent_size = 4
+
+[*.{ts,tsx,js,mjs,json,css,html}]
+# Prettier's default, and the default of every JavaScript tool that has one.
+indent_size = 2

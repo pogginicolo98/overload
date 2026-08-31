@@ -25,6 +25,23 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
 
+  # The web client's dependencies, on the same terms and for the same reason: it
+  # has a suite in CI, which is D41's condition. The directory is the repository
+  # root because D33 keeps one lock file there for every workspace.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    labels:
+      - "type: improvement"
+      - "area: web"
+    versioning-strategy: lockfile-only
+    groups:
+      javascript:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
   # Enabled now, and not before, because D41's condition is a suite running in
   # CI: with one, a bump is a question the machine answers, and without one it
   # is an act of faith that has to be checked by hand — which is how a queue of

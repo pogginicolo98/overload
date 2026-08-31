@@ -1,0 +1,9 @@
+dist
+# Written by openapi-typescript from the committed schema (D26), in whatever
+# shape that tool prints.
+src/api/schema.d.ts
+
+# Markdown is wrapped by hand at about 80 columns, so that a diff shows the
+# sentence that changed instead of a reflowed paragraph (§ Rules for agents).
+# A formatter with its own opinion about line breaks undoes exactly that.
+*.md

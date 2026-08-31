@@ -1,0 +1,17 @@
+# One lock file at the repository root covers every workspace (D33), so that a
+# package declared by one application cannot be imported by another without
+# saying so.
+packages:
+  - apps/*
+
+# Which dependencies may run an install script. § Security: an install script is
+# arbitrary code from a dependency, run with the developer's account before
+# anybody has read a line of it, so each one is a decision and pnpm refuses to
+# guess — it writes the package in here with a placeholder until somebody
+# answers.
+#
+# msw's script copies a service worker into a public directory, for intercepting
+# requests inside a browser. The suite runs its interceptor in Node (D46), so
+# the worker is never used.
+allowBuilds:
+  msw: false
