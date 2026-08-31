@@ -157,7 +157,12 @@ because the symptom is what you will be looking at.
 9. **The type-aware ESLint rules apply to `eslint.config.js` itself** unless
    `disableTypeChecked` is applied to `**/*.{js,mjs}`. *Symptom:* ESLint refuses
    to start, complaining that a rule needs type information for its own config.
-10. **`node --version` locally drifts.** Same class as the stale uv in
+10. **`src/api/schema.d.ts` is the generator's output verbatim**, which is why
+    it is in `.prettierignore`. Formatting it makes CI's regenerate-and-diff
+    fail, because openapi-typescript indents with four spaces and Prettier with
+    two. *Symptom:* a check that reports 189 insertions and 189 deletions with no
+    change in content.
+11. **`node --version` locally drifts.** Same class as the stale uv in
     `apps/server/AGENTS.md`: patch releases of a runtime, security fixes
     included. `nvm install 24 --latest-npm` before trusting `.nvmrc`.
 
