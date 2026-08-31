@@ -13,7 +13,9 @@ specific to this application. The reasoning behind each choice is in
 | Django      | 5.2 LTS    | `pyproject.toml`, `uv.lock`      | D45      |
 | PostgreSQL  | 18.6       | `compose.yaml`                   | D16      |
 | psycopg     | 3          | `pyproject.toml`, `uv.lock`      | —        |
-| argon2-cffi | current    | `pyproject.toml`, `uv.lock`      | D19      |
+| argon2-cffi | current    | `pyproject.toml`, `uv.lock`      | D19, D51 |
+| DRF         | 3.18+      | `pyproject.toml`, `uv.lock`      | D45      |
+| drf-spectacular | 0.30+  | `pyproject.toml`, `uv.lock`      | D26      |
 | uv          | 0.12+      | —                                | —        |
 
 Django is the one dependency with an upper bound in `pyproject.toml`, because
@@ -54,6 +56,7 @@ The application runs on the host and only the database is containerised (D37).
 | `uv run manage.py makemigrations --check --dry-run` | fail if a model changed without one |
 | `uv run manage.py check`                      | system checks                            |
 | `uv run manage.py check --deploy`             | the same against the production settings |
+| `uv run manage.py spectacular --fail-on-warn --file ../../specs/api-v1.yml` | regenerate the committed schema |
 | `uv run pytest`                               | the whole suite; needs the database up   |
 | `uv run pytest tests/accounts -q`             | one area                                 |
 | `uv run ruff check . && uv run ruff format .` | lint and format                          |
@@ -65,6 +68,8 @@ The application runs on the host and only the database is containerised (D37).
 uv run ruff check . && uv run ruff format --check . \
   && uv run mypy src tests manage.py \
   && uv run manage.py makemigrations --check --dry-run \
+  && uv run manage.py spectacular --fail-on-warn --file ../../specs/api-v1.yml \
+  && git diff --exit-code ../../specs/api-v1.yml \
   && uv run pytest
 ```
 
@@ -84,11 +89,17 @@ apps/server/
 ├── uv.lock               committed; `uv sync --frozen` builds from it
 ├── src/overload/         the import package — the only importable copy
 │   ├── settings/         base, local, production, and no fourth module
-│   ├── urls.py           the admin so far; D26 adds the API
+│   ├── urls.py           the admin, and one include per app with endpoints
 │   ├── wsgi.py           Gunicorn's entry point (D35)
-│   ├── common/           what every app shares: the base model
-│   └── accounts/         the user (D19), its manager, validators, admin
+│   ├── common/           what every app shares: the base model, the lowercase
+│   │                     fields, the error envelope, the cache table
+│   └── accounts/         the user (D19), and the sign-in endpoints
 └── tests/                mirrors the apps; outside src/ on purpose
+
+specs/api-v1.yml          generated, committed, and compared by CI (D26).
+                          At the repository root, not in here: it is the
+                          contract between the backend and every client, and
+                          apps/web generates its types from it (D30).
 ```
 
 **Why `src/`.** Without it the package is importable from the working directory,
@@ -116,6 +127,17 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
   test that bypasses validation and shows the database refusing it**. A
   constraint with no test is a claim. Where an invariant cannot be a constraint,
   say so in the model's docstring rather than letting a reader assume otherwise.
+- **Every endpoint is closed unless it says otherwise.** The default
+  permission is `IsAuthenticated`, so forgetting to think about authorization
+  fails shut rather than open (§ Security). An endpoint that opts out says so on
+  the class, where a reviewer sees it.
+- **Every error goes through `common.errors`**, which produces the one shape
+  § The API contract describes. A view that invents its own body has invented a
+  second contract, and a client cannot tell which one it is looking at.
+- **Changing an endpoint means regenerating the schema in the same commit.** CI
+  compares the committed `specs/api-v1.yml` against the code and fails on a
+  difference (D26). A failing check there is not noise: it is the contract
+  telling you that you changed it.
 - **A new environment variable** is read in `settings/base.py` and documented in
   `.env.example`, in the same change. `DJANGO_*` for a Django setting, standard
   names left standard (`DATABASE_URL`), `OVERLOAD_*` for anything of ours.
@@ -167,11 +189,25 @@ because the symptom is what you will be looking at.
    for it (D47).
 8. **`.env` has to exist**, or every command fails with `ImproperlyConfigured`
    naming the variable that is missing. That is the intended behaviour.
-9. **A lookup on a lowercase field lowers its argument**, so
+9. **DRF makes every `APIView` `csrf_exempt`**, and then has
+   `SessionAuthentication` enforce CSRF only for a request that is *already*
+   authenticated. Signing in is the request that is not. Any view that changes
+   something and can be reached unauthenticated needs `csrf_protect` on its
+   `dispatch`, or a cross-site POST is accepted. *Symptom:* none. It simply
+   works, from anywhere.
+10. **DRF answers 403 where 401 belongs.** It downgrades both
+   `NotAuthenticated` and `AuthenticationFailed` when no authenticator offers a
+   `WWW-Authenticate` header, which a cookie never does. `common.errors` puts
+   the 401 back, because a client has to tell "sign in" from "not yours".
+11. **`request.data` is a `dict` or a `list`**, depending on what the body
+   parsed to. Anything reading a field out of it before a serializer runs — a
+   throttle, for instance — has to check, or a JSON array body raises where no
+   view can turn it into a 400.
+12. **A lookup on a lowercase field lowers its argument**, so
    `filter(username="Alex")` finds `alex` and `filter(username__contains="A")`
    searches for `a`. That is deliberate (D48) and is what makes an exact-match
    sign-in work, but it will surprise anyone expecting a lookup to be inert.
-10. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+13. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
 
@@ -180,18 +216,20 @@ because the symptom is what you will be looking at.
 Nothing below is an oversight. Each has a decision behind it and arrives with
 the thing that needs it.
 
-- **DRF, drf-spectacular and `specs/`** — with the first endpoint (D26).
-- **Authentication routes**, session or token — D18 enables each when its client
-  exists, because a reachable route nobody uses is surface nobody watches.
+- **Per-device token authentication** — D18 enables it when the native client
+  exists. The session scheme is here because its client is the next thing built;
+  authorization never inspects which credential arrived, so adding the token
+  stays additive.
+- **Registration, invitations, email verification and password reset** — the
+  next backend step, once the web client can sign in. Until then an account is
+  made with `createsuperuser` or in the admin.
 - **WhiteNoise, Gunicorn, the `Dockerfile` and the production compose file** —
   D35, with the deployment. `settings/production.py` holds the hardening that
   belongs to the application itself and nothing about how it is served.
-- **The session lifetime and cookie policy of D18 and D20** — a year, refreshed
-  on use — with the web client. Until then the admin runs on Django's default
-  two weeks, which is the safer of the two for the only account that exists.
-- **Signing in with an email instead of a handle.** D20 asks the sign-in form
-  for "username or email", which is an authentication backend that does not
-  exist yet. Case is already handled: D48 stores both lower case and the field
-  lowers a lookup, so an exact match finds the account whatever was typed.
+- **Anything a collection needs** — cursor pagination and filter allowlists
+  arrive with the first list endpoint, since neither can be designed against no
+  data.
+- **The `ETag` and `If-Match` mixin of D24** — it belongs to resource writes,
+  and a session is not a resource. It arrives with the first `PUT`.
 - **The avatar field** — it needs an upload path and the threat model § Security
   asks for. Adding a field later is an ordinary migration.
