@@ -50,7 +50,7 @@ Run from `apps/web`.
 | ---------------------- | ------------------------------------------------- |
 | `pnpm run dev`         | the development server, with the API proxy        |
 | `pnpm run build`       | type check, then a production build               |
-| `pnpm run budget`      | measure the initial load against D32's 200 KB     |
+| `pnpm run budget`      | measure the initial load against the ceiling (D55) |
 | `pnpm run api-types`   | regenerate `src/api/schema.d.ts` from `specs/`    |
 | `uv run tools/icons/generate.py` | regenerate `public/` from the icon master (from the repository root) |
 | `pnpm run lint`        | ESLint, including the type-aware and a11y rules   |
@@ -96,31 +96,51 @@ from `apps/server`, where they live outside `src/` for a reason that does not
 apply here: there is no installable package to be exercised instead of the
 source tree.
 
-## The icons
+## The palette, and the icons
 
-`assets/app-icon.png` at the repository root is the master, and everything in
-`public/` is derived from it by `tools/icons/generate.py`. **Do not edit
-`public/` by hand**: a new design is a new master and one command.
+**The palette is written down once**, in `assets/palette.json`:
+`background #F5E1C0`, `main #574038`, `accent #86092C`. Every combination in use
+clears WCAG AA for normal text — main and accent on the background are 7.5:1 and
+7.9:1, the background on main is 7.5:1 — so a new colour is checked before it is
+added, and there is a reason not to reach for one.
 
-Three things that script knows, and that an online generator got wrong when this
-set was first produced:
+Three consumers, and none of them repeats the values: `tools/icons/generate.py`
+reads that file, so do the manifest colours in `vite.config.ts`, and
+`src/index.css` mirrors them as Tailwind tokens because `@theme` is CSS and
+cannot read JSON. **`src/palette.test.ts` compares the stylesheet against the
+file**, since a one-digit drift between the interface and the application icon is
+exactly the kind of difference nobody notices and everybody sees.
 
-- **The master's corners are black, not transparent.** Whatever made it
-  flattened the rounded artwork onto black, which is invisible in a file browser
-  and wrong on a home screen: a launcher applies its own mask and the black
-  wedges show. Every icon written is filled out to a full square in the
-  background colour, which is also what a `maskable` icon has to be.
-- **The corner is found by filling inwards from each corner**, not by how dark a
-  pixel is. The glyph's brown is *darker* than the anti-aliased edge, so a
-  brightness threshold erases the artwork and keeps the corner. That was tried,
-  and the icon came out blank.
+Use `bg-background`, `text-main`, `bg-main`, `text-accent`. There is no
+`slate-500` in this client and there should not be one: a colour outside the
+palette is a design decision, and it goes in `assets/palette.json` with a
+contrast check or it does not go in.
+
+**The icons are composed from two files in `assets/`** — `app-icon-glyph.png`,
+the mark on transparency, and the palette — by `tools/icons/generate.py`. **Do
+not edit `public/` by hand**: a new design is a new glyph and one command.
+
+What that script knows, and what an online generator got wrong when this set was
+first produced:
+
+- **Every icon is a full square with no transparency.** That is what `maskable`
+  requires — a launcher applies its own mask, and transparency around a
+  pre-rounded shape shows as wedges — and what iOS wants, since it renders
+  transparency black rather than masking it. The rounding is the platform's to
+  apply.
+- **The mark is placed by a bounding box that ignores dust.** An exported PNG
+  carries pixels at alpha 1 to 7, invisible, spread to the edges of the canvas.
+  Pillow's `getbbox()` counts them and reported a box touching two edges for a
+  mark that is plainly centred, so anything trimming by it puts the mark in the
+  wrong place.
+- **Not from the flattened master.** `assets/app-icon.png` is the design as
+  delivered and nothing derives from it: its corners are opaque black, because
+  whatever produced it flattened the rounded artwork onto black. Composing from
+  the glyph instead removed a flood-fill workaround and took `icon-512.png` from
+  187 KiB to 62.
 - **The icons are not precached by the service worker.** They are not the shell:
-  the launcher has the icon once the application is installed, and `icon-512.png`
-  is 187 KiB. A web font, if one is ever added, would belong there.
-
-The palette lives in the artwork and is sampled rather than typed: cream
-`#f9e1c0`, ink `#4e3930`, red `#840122`. `tools/icons/generate.py` prints the
-background it found, and `vite.config.ts` carries the two the manifest needs.
+  the launcher has the icon once the application is installed. A web font, if one
+  is ever added, would belong there.
 
 ## Conventions
 
@@ -143,7 +163,8 @@ background it found, and `vite.config.ts` carries the two the manifest needs.
   one-handed, on a phone, between two sets.
 - **`@/` means `src/`.** Relative imports beyond one level are not used.
 - **Anything added to the initial load is measured.** `pnpm run budget` is not
-  advisory: D32 says moving the number is allowed and moving it silently is not.
+  advisory. The ceiling is 300 KB (D55) against 131 KB today, and it fails the
+  build: moving the number is allowed, moving it silently is not.
 
 ## Traps
 

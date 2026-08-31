@@ -41,7 +41,7 @@ Everything that exists today:
 | `apps/server/`                     | the backend REST API — see its own `AGENTS.md`      |
 | `apps/web/`                        | the browser client — see its own `AGENTS.md`        |
 | `specs/api-v1.yml`                 | the generated API contract, compared by CI          |
-| `assets/app-icon.png`              | the icon every client's icons are derived from      |
+| `assets/`                          | the palette and the icon art every client derives from |
 | `tools/`                           | one-off scripts, run by hand, shipped to nobody     |
 | `package.json`, `pnpm-workspace.yaml` | the JavaScript workspace and one lock file (D33)  |
 | `.nvmrc`                           | the Node line every workspace runs on               |
