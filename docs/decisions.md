@@ -2058,6 +2058,12 @@ decision. It simply narrows the range further at no cost.
   at: the version this project runs is *the newest with no unmet peer range*.
   That is a fact anyone can check with one command, rather than a judgement that
   has to be argued each time.
+- **The range in `package.json` is where the constraint lives**, not the exact
+  version: `typescript ^5.9.3` and `eslint ^9.39.5` say "anything the peers
+  accept", so a patch or a minor still arrives on its own while the major that
+  would break the linter cannot. That is the same reasoning as D50 — a range in
+  a manifest is a policy — and it is what `versioning-strategy: lockfile-only`
+  then protects.
 - The condition that overturns it is narrow and worth watching:
   `typescript-eslint` widening its range, and `jsx-a11y` declaring ESLint 10.
   Either is a version bump and a run of the suite, not a migration.
