@@ -150,7 +150,11 @@ export interface paths {
          * @description Who is signed in, and the preferences the client renders with.
          */
         get: operations["me_retrieve"];
-        put?: never;
+        /**
+         * Replace the profile, if it has not moved since it was read
+         * @description Write the display name and the preferences of D20's later steps.
+         */
+        put: operations["me_update"];
         post?: never;
         delete?: never;
         options?: never;
@@ -230,31 +234,74 @@ export interface components {
          */
         UnitsEnum: "metric" | "imperial";
         /**
-         * @description The signed-in account, as it sees itself.
+         * @description The signed-in account, as it sees itself and as it edits itself.
          *
-         *     Read-only, and deliberately narrow: the permissions flags, the password and
-         *     everything Django keeps for its own bookkeeping are absent because no client
-         *     needs them, and a field that is not sent cannot be leaked.
+         *     One shape for reading and writing, so that the answer to a `PUT` is the same
+         *     thing a `GET` returns and a client needs one type for both.
+         *
+         *     Deliberately narrow: the permission flags, the password and everything Django
+         *     keeps for its own bookkeeping are absent because no client needs them, and a
+         *     field that is never sent cannot be leaked by a later mistake. The `version` is
+         *     absent too — a client reads it through the `ETag` and never as a field, so
+         *     there is one place it can come from.
+         *
+         *     **What cannot be written here**, and why:
+         *
+         *     - `username` — D19 allows changing it, and neither of D20's steps asks for it.
+         *       It belongs with a settings screen that can say plainly that changing a
+         *       handle breaks links already shared.
+         *     - `email` and `pending_email` — the first is the *verified* address. Setting
+         *       one means sending mail, which is its own piece of work.
          */
         User: {
             /** Format: uuid */
             readonly id: string;
             /** @description The login and the public handle. Changing it breaks links already shared. */
             readonly username: string;
-            readonly display_name: string;
+            display_name: string;
             /** Format: email */
             readonly email: string | null;
             /** Format: email */
             readonly pending_email: string | null;
-            readonly locale: components["schemas"]["LocaleEnum"];
-            readonly units: components["schemas"]["UnitsEnum"];
-            readonly default_rest_seconds: number;
-            readonly show_rir: boolean;
+            locale: components["schemas"]["LocaleEnum"];
+            units: components["schemas"]["UnitsEnum"];
+            default_rest_seconds: number;
+            show_rir: boolean;
             /** Format: decimal */
-            readonly body_weight: string | null;
-            readonly body_weight_follows_weigh_ins: boolean;
+            body_weight: string | null;
+            body_weight_follows_weigh_ins: boolean;
             /** Format: date-time */
             readonly created_at: string;
+        };
+        /**
+         * @description The signed-in account, as it sees itself and as it edits itself.
+         *
+         *     One shape for reading and writing, so that the answer to a `PUT` is the same
+         *     thing a `GET` returns and a client needs one type for both.
+         *
+         *     Deliberately narrow: the permission flags, the password and everything Django
+         *     keeps for its own bookkeeping are absent because no client needs them, and a
+         *     field that is never sent cannot be leaked by a later mistake. The `version` is
+         *     absent too — a client reads it through the `ETag` and never as a field, so
+         *     there is one place it can come from.
+         *
+         *     **What cannot be written here**, and why:
+         *
+         *     - `username` — D19 allows changing it, and neither of D20's steps asks for it.
+         *       It belongs with a settings screen that can say plainly that changing a
+         *       handle breaks links already shared.
+         *     - `email` and `pending_email` — the first is the *verified* address. Setting
+         *       one means sending mail, which is its own piece of work.
+         */
+        UserRequest: {
+            display_name: string;
+            locale: components["schemas"]["LocaleEnum"];
+            units: components["schemas"]["UnitsEnum"];
+            default_rest_seconds: number;
+            show_rir: boolean;
+            /** Format: decimal */
+            body_weight: string | null;
+            body_weight_follows_weigh_ins: boolean;
         };
     };
     responses: never;
@@ -487,8 +534,66 @@ export interface operations {
                     "application/json": components["schemas"]["User"];
                 };
             };
+            /** @description Unchanged since the tag presented. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Nobody is signed in. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    me_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UserRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description The body was not accepted. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An If-Match header is required. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
