@@ -4,6 +4,49 @@
  */
 
 export interface paths {
+    "/api/v1/auth/invitation/{token}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether an invitation can still be used
+         * @description Answer with when it expires, or refuse without saying which reason.
+         *
+         *     Confirming that a token exists is not a disclosure: whoever is asking is
+         *     holding it. Which of three ways it failed would be.
+         */
+        get: operations["auth_invitation_retrieve"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/register/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an account from an invitation
+         * @description Register, and answer with the account, signed in.
+         */
+        post: operations["auth_register_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/sign-in/": {
         parameters: {
             query?: never;
@@ -44,6 +87,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invitations/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * @description The invitations this account has issued, and the way to issue one.
+         *
+         *     `IsAdminUser` is DRF's name for "is_staff", which is the flag D56 uses.
+         *     Nothing here needs `csrf_protect` the way signing in does: these requests are
+         *     authenticated, so `SessionAuthentication` enforces CSRF on them itself.
+         */
+        get: operations["invitations_list"];
+        put?: never;
+        /**
+         * Issue an invitation, and read its token this once
+         * @description Create an invitation and answer with its token.
+         *
+         *     The token exists in this response and nowhere else afterwards: what is
+         *     stored is a hash of it (D56). Losing it means issuing another, which
+         *     costs nothing.
+         */
+        post: operations["invitations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * @description Revoking one. There is no way to read or edit an invitation: the only
+         *     things worth doing to it are issuing it, using it and taking it back.
+         */
+        delete: operations["invitations_destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/": {
         parameters: {
             query?: never;
@@ -69,11 +163,58 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description An invitation as its issuer sees it afterwards.
+         *
+         *     **Without its token.** That is returned once, by the response that creates
+         *     it, and never again: the stored form is a hash, so there is nothing here to
+         *     return even if this wanted to.
+         */
+        Invitation: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly consumed_at: string | null;
+            readonly is_usable: boolean;
+        };
+        /**
+         * @description The one response that carries the token, because it is the one moment it
+         *     exists anywhere outside somebody's chat history.
+         */
+        IssuedInvitation: {
+            /** Format: uuid */
+            readonly id: string;
+            /** Format: date-time */
+            readonly created_at: string;
+            /** Format: date-time */
+            readonly expires_at: string;
+            /** Format: date-time */
+            readonly consumed_at: string | null;
+            readonly is_usable: boolean;
+            readonly token: string;
+        };
+        /**
          * @description * `en` - English
          *     * `it` - Italiano
          * @enum {string}
          */
         LocaleEnum: "en" | "it";
+        /**
+         * @description What D20's first step asks for, and nothing else.
+         *
+         *     No password confirmation: it exists to catch a typing mistake, which the
+         *     screen that collected it is the only thing in a position to do. Sending it to
+         *     the server would put a field in the contract whose only purpose is to be
+         *     compared to another one.
+         */
+        RegistrationRequest: {
+            token: string;
+            username: string;
+            password: string;
+        };
         /**
          * @description Credentials. D20 asks the form for "username or email", so the field is
          *     named for what it holds rather than for one of the two things it accepts.
@@ -124,6 +265,91 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    auth_invitation_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The invitation can be used. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It cannot, and not why. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    auth_register_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description The body was not accepted. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The invitation cannot be used. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Somebody is already signed in. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many attempts. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     auth_sign_in_create: {
         parameters: {
             query?: never;
@@ -178,6 +404,64 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The session is over. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invitations_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"][];
+                };
+            };
+        };
+    };
+    invitations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IssuedInvitation"];
+                };
+            };
+        };
+    };
+    invitations_destroy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No response body */
             204: {
                 headers: {
                     [name: string]: unknown;

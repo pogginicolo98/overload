@@ -65,3 +65,30 @@ class SignInHandleHourThrottle(_SubmittedHandleThrottle):
     """
 
     scope = "sign_in_username_hour"
+
+
+class _AddressThrottle(SimpleRateThrottle):
+    """Attempts from one address, for an endpoint with nothing else to count.
+
+    Signing in also counts the handle being presented, because an account is
+    worth protecting on its own. A token is not: there is no small space to
+    guess at, so the only thing worth limiting is how fast one address may try.
+    """
+
+    def get_cache_key(self, request: Request, view: Any) -> str | None:
+        return self.cache_format % {
+            "scope": self.scope,
+            "ident": self.get_ident(request),
+        }
+
+
+class RegisterThrottle(_AddressThrottle):
+    """Registering is something a person does once."""
+
+    scope = "register_address"
+
+
+class InvitationCheckThrottle(_AddressThrottle):
+    """Opening a link is something a person does a handful of times."""
+
+    scope = "invitation_check_address"

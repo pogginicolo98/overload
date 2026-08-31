@@ -4,6 +4,63 @@ info:
   version: v1
   description: The backend every Overload client talks to.
 paths:
+  /api/v1/auth/invitation/{token}/:
+    get:
+      operationId: auth_invitation_retrieve
+      description: |-
+        Answer with when it expires, or refuse without saying which reason.
+
+        Confirming that a token exists is not a disclosure: whoever is asking is
+        holding it. Which of three ways it failed would be.
+      summary: Whether an invitation can still be used
+      parameters:
+      - in: path
+        name: token
+        schema:
+          type: string
+        required: true
+      tags:
+      - auth
+      security:
+      - {}
+      responses:
+        '200':
+          description: The invitation can be used.
+        '404':
+          description: It cannot, and not why.
+        '429':
+          description: Too many attempts.
+  /api/v1/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: Register, and answer with the account, signed in.
+      summary: Create an account from an invitation
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+        '400':
+          description: The body was not accepted.
+        '404':
+          description: The invitation cannot be used.
+        '409':
+          description: Somebody is already signed in.
+        '429':
+          description: Too many attempts.
   /api/v1/auth/sign-in/:
     post:
       operationId: auth_sign_in_create
@@ -44,6 +101,68 @@ paths:
       responses:
         '204':
           description: The session is over.
+  /api/v1/invitations/:
+    get:
+      operationId: invitations_list
+      description: |-
+        The invitations this account has issued, and the way to issue one.
+
+        `IsAdminUser` is DRF's name for "is_staff", which is the flag D56 uses.
+        Nothing here needs `csrf_protect` the way signing in does: these requests are
+        authenticated, so `SessionAuthentication` enforces CSRF on them itself.
+      tags:
+      - invitations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invitation'
+          description: ''
+    post:
+      operationId: invitations_create
+      description: |-
+        Create an invitation and answer with its token.
+
+        The token exists in this response and nowhere else afterwards: what is
+        stored is a hash of it (D56). Losing it means issuing another, which
+        costs nothing.
+      summary: Issue an invitation, and read its token this once
+      tags:
+      - invitations
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuedInvitation'
+          description: ''
+  /api/v1/invitations/{id}/:
+    delete:
+      operationId: invitations_destroy
+      description: |-
+        Revoking one. There is no way to read or edit an invitation: the only
+        things worth doing to it are issuing it, using it and taking it back.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - invitations
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/me/:
     get:
       operationId: me_retrieve
@@ -64,6 +183,77 @@ paths:
           description: Nobody is signed in.
 components:
   schemas:
+    Invitation:
+      type: object
+      description: |-
+        An invitation as its issuer sees it afterwards.
+
+        **Without its token.** That is returned once, by the response that creates
+        it, and never again: the stored form is a hash, so there is nothing here to
+        return even if this wanted to.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        consumed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_usable:
+          type: boolean
+          readOnly: true
+      required:
+      - consumed_at
+      - created_at
+      - expires_at
+      - id
+      - is_usable
+    IssuedInvitation:
+      type: object
+      description: |-
+        The one response that carries the token, because it is the one moment it
+        exists anywhere outside somebody's chat history.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        consumed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        is_usable:
+          type: boolean
+          readOnly: true
+        token:
+          type: string
+          readOnly: true
+      required:
+      - consumed_at
+      - created_at
+      - expires_at
+      - id
+      - is_usable
+      - token
     LocaleEnum:
       enum:
       - en
@@ -72,6 +262,33 @@ components:
       description: |-
         * `en` - English
         * `it` - Italiano
+    RegistrationRequest:
+      type: object
+      description: |-
+        What D20's first step asks for, and nothing else.
+
+        No password confirmation: it exists to catch a typing mistake, which the
+        screen that collected it is the only thing in a position to do. Sending it to
+        the server would put a field in the contract whose only purpose is to be
+        compared to another one.
+      properties:
+        token:
+          type: string
+          writeOnly: true
+          minLength: 1
+        username:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_.-]*[A-Za-z0-9]$
+          maxLength: 30
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+      required:
+      - password
+      - token
+      - username
     SignInRequest:
       type: object
       description: |-

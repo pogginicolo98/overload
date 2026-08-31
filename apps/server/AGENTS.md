@@ -207,7 +207,19 @@ because the symptom is what you will be looking at.
    `filter(username="Alex")` finds `alex` and `filter(username__contains="A")`
    searches for `a`. That is deliberate (D48) and is what makes an exact-match
    sign-in work, but it will surprise anyone expecting a lookup to be inert.
-13. **Argon2 is slow on purpose**, and the suite pays for it on every user it
+13. **A constraint can make a state unreachable, including in a test.** An
+    invitation cannot be stored already expired, because `expires_at > created_at`
+    is a `CHECK` — so the test for an expired one waits rather than writing a past
+    date or patching a clock. The same constraint caught the first version of
+    `register`, which set `consumed_at` on its own and left a row that had been
+    used by nobody.
+14. **`django.test.client._MonkeyPatchedWSGIResponse` is the type the test client
+    returns**, and it exists only in django-stubs. Annotating a helper with the
+    public `HttpResponse` types the helper correctly and every caller wrongly,
+    because that class has no `json()`. Import the private name under
+    `TYPE_CHECKING`; Python 3.14 evaluates annotations lazily, so it is never
+    looked up at run time.
+15. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
 
@@ -220,9 +232,15 @@ the thing that needs it.
   exists. The session scheme is here because its client is the next thing built;
   authorization never inspects which credential arrived, so adding the token
   stays additive.
-- **Registration, invitations, email verification and password reset** — the
-  next backend step, once the web client can sign in. Until then an account is
-  made with `createsuperuser` or in the admin.
+- **The profile write** — D20's second and third steps, the display name and the
+  preferences. It is a `PUT /api/v1/me/`, which is the first resource write this
+  API has and therefore where D24's `ETag` and `If-Match` mixin arrives.
+- **Email** — the verified and pending fields exist and nothing writes them.
+  Sending needs a provider, signed single-use tokens, and the clean degradation
+  D20 asks for when none is configured.
+- **Asking for the password again** (D20) — it belongs with the operations that
+  need it, which are changing an email or a password. Neither exists yet.
+- **Password reset** — D10 says when the need is real, and it is not.
 - **WhiteNoise, Gunicorn, the `Dockerfile` and the production compose file** —
   D35, with the deployment. `settings/production.py` holds the hardening that
   belongs to the application itself and nothing about how it is served.

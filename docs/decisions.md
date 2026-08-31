@@ -2152,3 +2152,60 @@ the entry that raises the ceiling again has to say what the increase bought.
 - The check prints its per-file breakdown on every run, so the trend is visible
   without anybody going to look for it. That is what makes the difference between
   a ceiling and a cliff.
+
+## D56 — Only a staff account may invite, and an invitation is a POST
+
+*2026-08-31*
+
+Reverses one consequence of D10 and records a second departure from
+§ The API contract's rule about writes.
+
+**Decision.** Issuing an invitation requires `is_staff`. It is a
+`POST /api/v1/invitations/`, not a `PUT` addressed by a natural key.
+
+**Why only staff.** D10 said anyone already inside could issue one, on the
+reasoning that the users are all known to each other. In practice the instance is
+for one person and a few friends, and the friends have no reason to bring
+anybody: whoever wants to add someone is the same person who runs the server.
+Leaving the ability with everybody is surface with no purpose, which is the
+argument § Security makes about a route nobody uses — and here it is a capability
+nobody uses.
+
+**Why `is_staff` and not a field of our own.** Because it **grants nothing that
+flag did not already carry**. `is_staff` means "may open the Django admin", and
+the admin's own user form creates accounts directly. Gating invitations on it
+therefore introduces no new privilege boundary: it reuses the existing one, and
+the set of people who can add an account to this instance does not change. A
+dedicated `can_invite` field would be a second boundary to keep in step with the
+first, and a per-person capability of exactly the kind D12 declined to build.
+
+**The condition that would overturn it**, stated so that the next person does not
+have to guess: somebody who should be able to invite *without* the admin, or open
+the admin without inviting. That is the day for a model permission —
+`PermissionsMixin` is already on the user and makes one available — and it is a
+small change, because the check lives in one place.
+
+**Why a `POST` and not a `PUT`.** § The API contract requires a write to be a
+`PUT` to the address of its resource, and D23 forbids a client choosing an
+identifier for anything but a session. Those two together leave no `PUT` to make.
+
+The rule's own reasoning is what settles it. It exists because of D21: a client
+whose connection dropped cannot tell a request that never arrived from one whose
+answer was lost, so it retries, and only an idempotent write survives that
+without duplicating data. An invitation is issued from a sofa, on a working
+connection, by the one person who administers the instance — not from a phone in
+a basement gym with a queue behind it. And a duplicate invitation costs nothing:
+it is revocable, and one of the two simply expires unused.
+
+**Consequences.**
+
+- The rule now has two recorded exceptions — authentication, and this — and both
+  are cases where D21's queue is not in the picture. That is the test to apply to
+  the third: **not** "is this a resource", but "could a client be replaying this
+  from a queue".
+- A retried issue request does create two invitations. Both are listed, both are
+  revocable, and neither is a wrong row in anybody's history, which is the
+  failure D21 actually cares about.
+- The consequence of D10 that this reverses is the only one; the rest of D10 —
+  no public registration, the link travelling through whatever chat the two
+  people already use, the instance closed by default — stands unchanged.
