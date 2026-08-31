@@ -104,6 +104,11 @@ AUTHENTICATION_BACKENDS = [
 # different risk from one on a laptop that can change anybody's password, and
 # the admin keeps Django's two weeks.
 OVERLOAD_SESSION_SECONDS = 60 * 60 * 24 * 365
+
+# How long an invitation stays good. D10 asks for an expiry without naming one;
+# long enough that somebody can accept it when they next look at their phone,
+# short enough that a link forgotten in a chat does not stay a way in for ever.
+OVERLOAD_INVITATION_DAYS = 7
 SESSION_SAVE_EVERY_REQUEST = True
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"
@@ -144,6 +149,11 @@ REST_FRAMEWORK = {
         "sign_in_username_minute": "5/min",
         "sign_in_username_hour": "30/hour",
         "sign_in_address": "20/min",
+        # Registering is a once-in-a-lifetime act per person, and opening a link
+        # a handful of times. Both are only limited per address: a token has no
+        # small space to guess at, so there is nothing to protect per token.
+        "register_address": "10/hour",
+        "invitation_check_address": "30/hour",
     },
     # No proxy in front by default, so the address is the one on the socket.
     # production.py raises this; D52 says why it matters.

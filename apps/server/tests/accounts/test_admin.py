@@ -5,7 +5,7 @@ from django.contrib.admin.sites import AdminSite
 from django.test import Client, RequestFactory
 
 from overload.accounts.admin import UserAdmin
-from overload.accounts.models import User
+from overload.accounts.models import Invitation, User, hash_invitation_token
 
 pytestmark = pytest.mark.django_db
 
@@ -114,3 +114,36 @@ class TestGrantingPermissions:
 
         readonly = user_admin.get_readonly_fields(request)  # type: ignore[arg-type]
         assert {"created_at", "updated_at", "version", "last_login"} <= set(readonly)
+
+
+class TestInvitationsInTheAdmin:
+    """The admin is for looking at invitations, not for making them."""
+
+    def test_the_list_opens(self, signed_in: Client, superuser: User) -> None:
+        """Which is the question it answers: who did I invite, and did they
+        arrive."""
+        Invitation.objects.create(
+            token_hash=hash_invitation_token("a-token"), issued_by=superuser
+        )
+
+        response = signed_in.get("/admin/accounts/invitation/")
+
+        assert response.status_code == 200
+
+    def test_one_of_them_opens(self, signed_in: Client, superuser: User) -> None:
+        """Renders every field, which is where a mistyped name shows up."""
+        invitation = Invitation.objects.create(
+            token_hash=hash_invitation_token("b-token"), issued_by=superuser
+        )
+
+        response = signed_in.get(f"/admin/accounts/invitation/{invitation.pk}/change/")
+
+        assert response.status_code == 200
+
+    def test_the_form_for_a_new_one_is_refused(self, signed_in: Client) -> None:
+        """Issuing has to go through the API, which is the only thing that
+        generates a token and hands it over exactly once. An admin form would
+        create a row whose token nobody has."""
+        response = signed_in.get("/admin/accounts/invitation/add/")
+
+        assert response.status_code == 403
