@@ -4,10 +4,11 @@ Rules and conventions for this repository, written for AI coding agents (Claude
 Code, Codex, and others) and equally binding on a human contributor. `CLAUDE.md`
 imports this file rather than repeating it, so there is one source of truth.
 
-**The only code in this repository is `apps/server`**, which holds a Django
-skeleton and the user model and carries an `AGENTS.md` of its own. Everything
-else here is a decision taken and not yet built. The reasoning behind each one
-is in `docs/decisions.md`; read it before reopening a settled trade-off.
+**The only code in this repository is `apps/server`**, which holds the user
+model and the API's first endpoints and carries an `AGENTS.md` of its own. There
+is no client yet, and everything else here is a decision taken and not yet
+built. The reasoning behind each one is in `docs/decisions.md`; read it before
+reopening a settled trade-off.
 
 ## What this repo is
 
@@ -37,6 +38,7 @@ Everything that exists today:
 | `README.md`                        | the human entry point                               |
 | `LICENSE`                          | AGPL-3.0-or-later                                   |
 | `apps/server/`                     | the backend REST API — see its own `AGENTS.md`      |
+| `specs/api-v1.yml`                 | the generated API contract, compared by CI          |
 | `docs/decisions.md`                | why the project is set up this way — append-only    |
 | `docs/domain-model.md`             | the shape of the data and the invariants it keeps   |
 | `docs/backlog.md`                  | project work parked for later, committed            |
@@ -290,6 +292,11 @@ first endpoint.
   connection dropped cannot tell a request that never arrived from one whose
   response was lost, so it retries, and only an idempotent write survives that
   without duplicating data.
+- **Authentication is not a resource, and does not follow that rule.** Signing
+  in and out are a `POST` to `/auth/sign-in/` and `/auth/sign-out/`. The reason
+  the rule above exists — a retried write duplicating a row — has nothing to
+  duplicate here, and forcing a session into the shape of a resource would buy
+  nothing and cost every reader a moment of doubt.
 - **A write carries the version of the row it believes it is updating**, as an
   `If-Match` header holding the `ETag` the client last read. The server answers
   `412 Precondition Failed` if the resource changed in the meantime, rather than

@@ -104,7 +104,7 @@ jobs:
           # of in the trigger, and stays per app: apps/web will bring its own
           # workflow with its own list.
           changed=$(git diff --name-only "${BASE}" "${HEAD}" -- \
-            apps/server .github/workflows/server-ci.yml)
+            apps/server specs .github/workflows/server-ci.yml)
 
           if [ -n "${changed}" ]; then
             echo "In scope, so the checks below run:"
@@ -151,6 +151,19 @@ jobs:
         # model changed without a migration looks fine until it fails on a
         # server, where nobody who touched it is watching.
         run: uv run manage.py makemigrations --check --dry-run
+
+      - name: Check that the committed API schema matches the code
+        if: steps.scope.outputs.changed == 'true'
+        # D26: the schema is what every client generates its types from, and a
+        # generated document nobody compares diverges from the code exactly like
+        # a hand-written one, only more slowly and with more confidence attached
+        # to it. --fail-on-warn refuses an endpoint drf-spectacular cannot
+        # describe, rather than committing a vaguer contract.
+        run: |
+          uv run manage.py spectacular --fail-on-warn \
+            --file "${RUNNER_TEMP}/api-v1.yml"
+          diff --unified "${GITHUB_WORKSPACE}/specs/api-v1.yml" \
+            "${RUNNER_TEMP}/api-v1.yml"
 
       - name: Run the tests
         if: steps.scope.outputs.changed == 'true'

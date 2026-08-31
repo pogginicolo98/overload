@@ -6,10 +6,11 @@ data. Built for its author and a small group of friends, each with their own
 account and their own private training log. It is used mostly from a phone, so
 the web UI is mobile-first and native apps are planned on the same backend.
 
-> **Status: the backend has just started.** `apps/server` holds a Django
-> skeleton and the user model; there is no API and no client yet. Most of this
-> repository is still the decisions that shape the project. Working with an AI
-> coding agent? Start from `AGENTS.md`.
+> **Status: the backend has just started.** `apps/server` holds the user model
+> and the API's first endpoints — signing in, signing out, and who is signed in.
+> There is no client yet, and most of this repository is still the decisions
+> that shape the project. Working with an AI coding agent? Start from
+> `AGENTS.md`.
 
 ## Layout
 
