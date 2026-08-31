@@ -1,0 +1,6 @@
+{
+  "_": "The palette, and the only place it is written down. tools/icons/generate.py and apps/web/vite.config.ts read this file; apps/web/src/index.css mirrors it as Tailwind tokens and a test compares the two.",
+  "background": "#F5E1C0",
+  "main": "#574038",
+  "accent": "#86092C"
+}

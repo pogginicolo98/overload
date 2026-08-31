@@ -18,9 +18,9 @@ export function Button({
       className={cn(
         // min-h-11 is about 44px: the smallest target that can be hit reliably
         // with a thumb, which is how this application is used.
-        "min-h-11 w-full rounded-lg bg-slate-900 px-4 font-medium text-white",
-        "transition-colors hover:bg-slate-700",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900",
+        "min-h-11 w-full rounded-lg bg-main px-4 font-medium text-background",
+        "transition-colors hover:bg-main/90",
+        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main",
         "disabled:cursor-not-allowed disabled:opacity-60",
         className,
       )}

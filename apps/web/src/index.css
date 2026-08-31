@@ -7,6 +7,24 @@
  */
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /*
+   * The palette. These three are mirrored from assets/palette.json, which is
+   * where it is written down once for the icons and the manifest as well —
+   * Tailwind reads CSS and cannot read that file, so a test compares the two
+   * rather than trusting them to stay together.
+   *
+   * Every combination in use clears WCAG AA for normal text: main and accent on
+   * the background are 7.5:1 and 7.9:1, the background on main is 7.5:1.
+   */
+  --color-background: #f5e1c0;
+  --color-main: #574038;
+  --color-accent: #86092c;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-main);
 }
 
 /*

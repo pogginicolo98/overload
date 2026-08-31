@@ -24,10 +24,10 @@ export function LanguageChoice() {
           onClick={() => void i18n.changeLanguage(language)}
           className={cn(
             "min-h-11 rounded-lg px-3 text-sm",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-main",
             i18n.language === language
-              ? "bg-slate-900 text-white"
-              : "text-slate-600 hover:bg-slate-100",
+              ? "bg-main text-background"
+              : "text-main/70 hover:bg-main/10",
           )}
         >
           {t(`language.${language}`)}

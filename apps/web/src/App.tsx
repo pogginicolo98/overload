@@ -26,7 +26,7 @@ export function App() {
   if (currentUser.isError) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-sm items-center p-4">
-        <p role="alert" className="text-red-700">
+        <p role="alert" className="text-accent">
           {t(errorKeys(currentUser.error))}
         </p>
       </main>

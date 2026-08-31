@@ -63,7 +63,7 @@ export function SignIn() {
             {...register("username_or_email")}
           />
           {errors.username_or_email && (
-            <p id="username_or_email-error" className="text-sm text-red-700">
+            <p id="username_or_email-error" className="text-sm text-accent">
               {t("signIn.usernameOrEmailRequired")}
             </p>
           )}
@@ -80,7 +80,7 @@ export function SignIn() {
             {...register("password")}
           />
           {errors.password && (
-            <p id="password-error" className="text-sm text-red-700">
+            <p id="password-error" className="text-sm text-accent">
               {t("signIn.passwordRequired")}
             </p>
           )}
@@ -89,7 +89,7 @@ export function SignIn() {
         {signIn.isError && (
           // role="alert" so that a screen reader announces a refusal that
           // appears without the focus moving anywhere.
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-accent">
             {t(errorKeys(signIn.error))}
           </p>
         )}

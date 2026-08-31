@@ -12,7 +12,7 @@ import { cn } from "@/lib/cn";
 export function Label({ className, ...props }: ComponentProps<typeof RadixLabel.Root>) {
   return (
     <RadixLabel.Root
-      className={cn("text-sm font-medium text-slate-700", className)}
+      className={cn("text-sm font-medium text-main", className)}
       {...props}
     />
   );

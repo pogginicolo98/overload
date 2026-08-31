@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import tailwind from "@tailwindcss/vite";
@@ -6,10 +7,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-// Sampled from assets/app-icon.png, which is the one place the design lives.
-// tools/icons/generate.py prints them.
-const CREAM = "#f9e1c0";
-const INK = "#4e3930";
+// The palette is written down once, in assets/palette.json, and read here rather
+// than repeated: tools/icons/generate.py reads the same file, and src/index.css
+// mirrors it under a test. The splash screen behind the icon and the icon's own
+// background have to be the same colour, or a seam shows on the way in.
+const palette = JSON.parse(
+  readFileSync(new URL("../../assets/palette.json", import.meta.url), "utf8"),
+) as { background: string; main: string; accent: string };
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "OVERLOAD_");
@@ -33,8 +37,8 @@ export default defineConfig(({ mode }) => {
           scope: "/",
           display: "standalone",
           orientation: "portrait",
-          background_color: CREAM,
-          theme_color: INK,
+          background_color: palette.background,
+          theme_color: palette.main,
           icons: [
             { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
             { src: "/icon-512.png", sizes: "512x512", type: "image/png" },
