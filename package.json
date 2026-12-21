@@ -1,8 +1,8 @@
 {
   "name": "overload",
   "private": true,
-  "packageManager": "pnpm@11.24.0",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=26 <27"
   }
 }
