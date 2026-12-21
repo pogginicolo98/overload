@@ -7,8 +7,8 @@ account and their own private training log. It is used mostly from a phone, so
 the web UI is mobile-first and native apps are planned on the same backend.
 
 > **Status: it signs you in, and nothing else yet.** `apps/server` holds the
-> user model and the API's first endpoints; `apps/web` is a login page against
-> them. None of the training log exists, and much of this repository is still the
+> user model, the exercise catalog and the API's first endpoints; `apps/web` is
+> a login page against them. None of the training log exists, and much of this repository is still the
 > decisions that shape the project. Working with an AI coding agent? Start from
 > `AGENTS.md`.
 
