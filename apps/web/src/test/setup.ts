@@ -9,10 +9,12 @@ import { server } from "./msw";
 
 initialiseI18n("en");
 
-// onUnhandledRequest: "error" so that a request nobody wrote a handler for
-// fails the test instead of quietly reaching the real network.
+// onUnhandledFrame: "error" so that a request nobody wrote a handler for fails
+// the test instead of quietly reaching the real network. msw 3 renamed it from
+// onUnhandledRequest, and an unknown option is ignored at run time, falling back
+// to a warning: msw.test.ts is what notices if that ever happens again.
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: "error" });
+  server.listen({ onUnhandledFrame: "error" });
 });
 
 afterEach(() => {

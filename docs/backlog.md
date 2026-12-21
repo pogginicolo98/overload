@@ -8,7 +8,7 @@ The evidence is the part that matters. Most of these are found once, inside an
 analysis that is not free to repeat, and rediscovering one costs more than writing
 it down did.
 
-Status on **2026-12-21**: three entries, under § Entries.
+Status on **2026-12-21**: six entries, under § Entries.
 
 ## How it works
 
@@ -119,3 +119,61 @@ example `secrets.token_urlsafe(50)` — or quoting the value in `.env` with
 single quotes, which Compose does not interpolate; then a line in `.env.example`
 saying which. Worth checking first which of the two django-environ reads back
 unchanged.
+
+### pnpm 12, once Dependabot can run it
+
+D60 moved pnpm to 11.29.1 and not to 12.30.1, because a project that pins a
+pnpm 12 other than the one baked into Dependabot's updater image makes every
+npm job of Dependabot fail while downloading it.
+
+**How it was seen:** dependabot/dependabot-core#17187, open on 2026-12-21,
+reported on 12.10.1 with every job ending `unknown_error`; the updater's
+`npm_and_yarn/Dockerfile` bakes `PNPM_VERSION=12.22.0`.
+
+**What it costs:** nothing yet. pnpm 11 is maintained, and its releases keep
+arriving through `packageManager` by hand.
+
+**What it would take:** #17187 closed, then `packageManager` to the newest 12,
+the lock file regenerated, and the whole web gate — plus one Dependabot run
+seen to succeed before the change is called done.
+
+### Four alerts dismissed while workbox-build holds glob at 11
+
+D61 dismissed the alerts on glob (`<=14.0.5` and `>=9.0.0 <13.0.7`) and
+minimatch (`>=7.0.0 <11.0.1` and `>=7.4.0 <=11.0.7`), all moderate, as a
+tolerable risk: workbox-build 7.4.1 declares `glob ^11.0.1` and runs it at build
+time, on this repository's own files and patterns.
+
+**How it was seen:** on 2026-12-21, `pnpm audit` after a fresh resolution of the
+lock file, with every path running through
+`vite-plugin-pwa > workbox-build > glob`.
+
+**What it costs:** nothing reachable. The cost is that the reasoning has to stay
+true: a build that ever globbed paths from outside the repository would make
+these real.
+
+**What it would take:** a workbox-build release on glob 13.0.7 or later, which
+the monthly update brings on its own. Then this entry goes, and nothing else
+does: dismissed alerts do not reopen when the version moves past them.
+
+### The icons are precached, though the configuration says they are not
+
+`vite.config.ts` restricts Workbox to `globPatterns: ["**/*.{js,css,html}"]`,
+with a comment saying the icons are deliberately left out, and
+`apps/web/AGENTS.md` says the same. The built service worker precaches
+`icon-192.png` and `icon-512.png` all the same: vite-plugin-pwa adds the icons
+of the web manifest on its own, through `includeManifestIcons`, which defaults
+to true.
+
+**How it was seen:** on 2026-12-21, `pnpm run service-worker --verbose` lists
+seven precached files, the two icons among them — on `master` before the
+upgrade of D60 as well as after it.
+
+**What it costs:** the icons are downloaded on whatever connection the install
+happens over, which is the trade the comment rejects — 74 KiB today, after
+the icons were regenerated, rather than the 187 KiB that comment was written
+against.
+
+**What it would take:** `includeManifestIcons: false` in the plugin's options,
+and `scripts/check-service-worker.mjs` extended to require that no icon is in
+the list, so that the decision is checked rather than written down twice.
