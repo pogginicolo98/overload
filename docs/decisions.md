@@ -2583,3 +2583,103 @@ nothing.
   there too; API data still does not.
 - A change to the icons costs every installed client one download of each, at
   its next update.
+
+## D64 — The shared exercise catalog: changed by its author or staff, with no increments and no machines
+
+*2026-12-21*
+
+**Decision.** Anybody signed in adds an exercise to the catalog; only the
+account that added it, or staff, changes it afterwards. The API has no
+`DELETE` for an exercise: staff remove one from the admin. An exercise has at
+least one primary muscle. It carries no typical increment, and machines are
+not modelled.
+
+**Why its author and staff.** The catalog is shared so that one name means one
+thing in everybody's charts (`docs/domain-model.md`), and an exercise's load
+mode turns every number logged against it into a load, while its muscles
+decide where its volume goes (D27). Changing either rewrites the history of
+everybody who uses it. Letting anyone change anything would let one person do
+that to another; letting only staff would turn every new variant into a
+request to whoever runs the instance. The author keeps the correction of their
+own mistake, and staff gain nothing they did not have — the admin edits every
+row already, the argument D56 makes. An exercise whose author's account is
+deleted stays in the catalog, and then only staff can change it. The client
+reads `editable` to know whether its user may write; who added an exercise is
+not sent.
+
+**Why no `DELETE`.** In a shared catalog, removing an exercise is the operation
+that breaks other people's references, and until programs and sessions exist
+there are no references to design a rule against. A typo is fixed by renaming;
+a duplicate is removed by staff, from the admin.
+
+**Why at least one primary muscle.** An exercise with none would count towards
+no muscle group, and every chart of D27 would leave it out without saying so.
+It crosses rows, so it cannot be a `CHECK` (D22): the serializer and the
+admin's inline both hold it, and say so.
+
+**Why no typical increment.** The domain model put one on the exercise, for
+the suggestions to step by. But the step between two sessions is chosen each
+time — a kilogram one week, two the next, a kilogram and a half back when the
+day calls for it — on equipment that differs from one gym to the next. It is
+also already recorded, as the difference between two logged loads. One value
+on a shared exercise would be wrong for everybody but its author. How a
+suggestion picks a number is decided with the suggestions themselves.
+
+**Why machines are not modelled.** Two machines for one exercise differ in
+starting resistance and in the ratio of their levers or pulleys, so the same
+number is not the same load on both. A person mostly uses the same machines
+for the same exercises, so the error of switching between two of one kind is
+sporadic, and it is accepted: the product is meant to be practical and useful
+first, and precise where that costs nothing in practicality. A machine loaded
+in a different way — plates on each side against a weight stack — has a
+different load mode, and becomes a variant with a qualified name, which free
+names already allow.
+
+**The condition that would overturn it:** a person who regularly alternates
+between machines of one kind for the same exercise, and whose charts become
+unreadable for it.
+
+**Consequences.**
+
+- Charts compare a person with themself, on the exercise they logged. Nothing
+  compares two people's loads.
+- Once sets exist, an author changing an exercise's load mode still rewrites
+  the loads of everybody who logged against it. D27 accepts that for a weight,
+  as the correction of an attribution; whether it is acceptable for a load
+  mode is an open question in `docs/domain-model.md`, to settle with sessions.
+
+## D65 — What is edited online only is created with a `POST`
+
+*2026-12-21*
+
+Turns the test D56 set into a rule, and is the third recorded departure from
+§ The API contract's rule about writes.
+
+**Decision.** A resource that D21 leaves out of the write queue — one edited
+online only — is created with a `POST` to its collection, and the server
+chooses its identifier. It is changed with a `PUT` to its address, with the
+preconditions of D24. The exercise catalog is the first; programs and timers,
+which D21 names as online-only too, follow the same rule without a decision of
+their own.
+
+**Why.** The rule exists because of D21's queue: a client that cannot tell a
+request that never arrived from one whose answer was lost retries it, and only
+an idempotent write survives that without duplicating a row. D56 named the
+question to ask of the next exception — "could a client be replaying this from
+a queue?" — and D21 has already answered it for everything edited from a sofa:
+no. A `PUT` would need the client to choose the identifier, which D23 allows
+for a session alone, for a reason none of these share. Deciding it resource by
+resource would write the same decision at every step.
+
+**What a retried `POST` costs.** For an exercise, nothing: its unique name
+refuses the second request with `name_taken`. For a resource with no unique
+name, a request retried on a failing connection can create a second copy. It
+lands in its owner's own list, in plain sight, and is not a wrong number in
+anybody's history — the failure D21 actually guards against.
+
+**Consequences.**
+
+- § The API contract in `AGENTS.md` says so, beside the exception for
+  authentication.
+- What a client may queue — sessions and their sets — stays a `PUT` addressed
+  by a natural key, as before.

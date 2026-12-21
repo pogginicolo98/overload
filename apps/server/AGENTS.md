@@ -93,8 +93,10 @@ apps/server/
 │   ├── urls.py           the admin, and one include per app with endpoints
 │   ├── wsgi.py           Gunicorn's entry point (D35)
 │   ├── common/           what every app shares: the base model, the lowercase
-│   │                     fields, the error envelope, the cache table
-│   └── accounts/         the user (D19), and the sign-in endpoints
+│   │                     fields, the error envelope, the cache table, the
+│   │                     cursor pagination, the correction to the schema
+│   ├── accounts/         the user (D19), and the sign-in endpoints
+│   └── exercises/        the shared catalog (D64)
 └── tests/                mirrors the apps; outside src/ on purpose
 
 specs/api-v1.yml          generated, committed, and compared by CI (D26).
@@ -108,8 +110,8 @@ so the suite can pass against the source tree while the installed package is
 broken. The tests live outside it for the same reason: they exercise what will
 ship. Adding a `tests/` directory inside `src/overload` would undo that.
 
-**The four remaining apps of D45** — `exercises`, `programs`, `workouts`,
-`timers` — do not exist. Each arrives with the first model that needs it.
+**The three remaining apps of D45** — `programs`, `workouts`, `timers` — do not
+exist. Each arrives with the first model that needs it.
 
 ## Conventions
 
@@ -143,10 +145,28 @@ ship. Adding a `tests/` directory inside `src/overload` would undo that.
 - **Every error goes through `common.errors`**, which produces the one shape
   § The API contract describes. A view that invents its own body has invented a
   second contract, and a client cannot tell which one it is looking at.
-- **Changing an endpoint means regenerating the schema in the same commit.** CI
+- **Changing an endpoint means regenerating the schema in the same commit**, and
+  the web client's types from it: `pnpm run api-types` in `apps/web`. CI
   compares the committed `specs/api-v1.yml` against the code and fails on a
-  difference (D26). A failing check there is not noise: it is the contract
-  telling you that you changed it.
+  difference (D26), and the web gate does the same for
+  `apps/web/src/api/schema.d.ts` (D30). *Symptom of forgetting the second:* a
+  pull request that touched nothing in `apps/web` fails the web gate on
+  `git diff --exit-code src/api/schema.d.ts`. A failing check there is not
+  noise: it is the contract telling you that you changed it.
+- **Every field of a response is required in the schema.** drf-spectacular takes
+  "required" from the serializer field, which describes the request; DRF never
+  leaves a field out of a response, so `common.schema` marks them all, and a
+  field that may be empty is `nullable` instead. Without it a client's types
+  would ask it to handle the absence of a field the server always sends.
+- **A list is paginated by cursor**, through a subclass of
+  `common.pagination.CursorPagination` that sets `ordering` to a unique field —
+  on the pagination class, which is where DRF reads it. **Its filters are read
+  by name in `get_queryset`** and declared with `extend_schema(parameters=...)`:
+  nothing from the query string reaches the ORM unread (§ The API contract).
+- **A uniqueness the serializer checks is still a race**, since two requests can
+  pass the check together. The write catches the `IntegrityError`, compares the
+  constraint's name, and answers with the same code the check would have
+  given; any other integrity error is left to raise (`exercises/serializers.py`).
 - **Mail is the one place this application owns user-facing words** (D57). A
   template per language under `accounts/templates/emails/`, named
   `<message>.<locale>.subject.txt` and `.body.txt`, chosen by the `locale` on the
@@ -276,9 +296,6 @@ the thing that needs it.
 - **WhiteNoise, Gunicorn, the `Dockerfile` and the production compose file** —
   D35, with the deployment. `settings/production.py` holds the hardening that
   belongs to the application itself and nothing about how it is served.
-- **Anything a collection needs** — cursor pagination and filter allowlists
-  arrive with the first list endpoint, since neither can be designed against no
-  data.
 - **The `ETag` and `If-Match` mixin of D24** — it belongs to resource writes,
   and a session is not a resource. It arrives with the first `PUT`.
 - **The avatar field** — it needs an upload path and the threat model § Security

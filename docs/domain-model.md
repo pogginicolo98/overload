@@ -1,10 +1,10 @@
 # Domain model
 
-**Status: designed. Of what follows, only the user exists in code**; the rest is
-a shape that has been agreed and not yet built. This describes the data the
-product is about, and the invariants that shape has to keep. It is derived
-from the weekly Markdown log its author has been keeping, read in August 2026, and
-from the decisions in `docs/decisions.md`.
+**Status: designed. Of what follows, the user and the exercise catalog exist in
+code**; the rest is a shape that has been agreed and not yet built. This
+describes the data the product is about, and the invariants that shape has to
+keep. It is derived from the weekly Markdown log its author has been keeping,
+read in August 2026, and from the decisions in `docs/decisions.md`.
 
 Field lists here are the ones that carry meaning. Keys, timestamps and the usual
 bookkeeping are left out; so is anything that only exists to make a query faster.
@@ -49,8 +49,8 @@ followed. A copy is taken as it is on the day, and from then on it is yours.
 Shared across users, because the same exercise under the same name should mean the
 same thing in everyone's charts.
 
-- **Exercise** — free-text name, load mode, typical increment in kg, who created
-  it.
+- **Exercise** — free-text name, load mode, who created it. Anybody adds one;
+  only its author or staff change it afterwards (D64).
 - **ExerciseMuscle** — the link between an exercise and a muscle group it works,
   carrying the role (primary or secondary) and the weight of its contribution.
 
@@ -58,6 +58,13 @@ Names stay free text with autocomplete over what already exists: an exercise has
 endless variants, people qualify them with laterality, grip or a machine's name,
 and a closed catalog would be unusable within a week. Autocomplete keeps
 duplicates down without forbidding anything.
+
+**Machines are not modelled, and an exercise has no increment** (D64). Two
+machines for one exercise differ in starting resistance and leverage, but a
+person mostly uses the same ones, and the error of switching is accepted. A
+machine loaded differently — plates on each side against a stack — is a
+variant with a qualified name. The step between two sessions is chosen each
+time, and is already the difference between two logged loads.
 
 **Muscle groups are a closed list of twelve**, an enum rather than a lookup table:
 chest, back, shoulders, biceps, triceps, quadriceps, hamstrings, glutes, calves,
@@ -195,20 +202,23 @@ if the target reps were reached on at least two sets out of three, or three out 
 four, the load goes up next time; otherwise it stays. What the app adds is the
 arithmetic he does in his head, with two constraints:
 
-- **The step is the exercise's own increment.** Real loads in the log are 31.3,
-  52.3, 68.3, 6.25 — machine stacks and dumbbell racks, not round numbers.
-  Suggesting "+2.5 kg" on a machine that moves in steps of 3.5 is noise. The
-  increment is a field on the exercise, and can be inferred from the loads already
-  used.
+- **The step has to fit the equipment.** Real loads in the log are 31.3, 52.3,
+  68.3, 6.25 — machine stacks and dumbbell racks, not round numbers. Suggesting
+  "+2.5 kg" on a machine that moves in steps of 3.5 is noise. The step is not a
+  field of the exercise (D64): it is chosen each time, on equipment that differs
+  from one gym to the next, so a suggestion has to take it from the person's own
+  loads on that exercise, or say only which way to go. Which of the two is
+  decided with the suggestions.
 - **A suggestion is shown, never written.** It fills a placeholder; the person
   decides. The rule above is his heuristic, and the feeling of the day beats it.
 
 ## Deliberately not modeled yet
 
-Body measurements and weigh-ins, structured running data (heart rate zones, pace
-per kilometer, cadence, stride — they come from a watch, and typing them by hand
-is a habit nobody keeps), progress photos, per-profile feature flags. Each is
-recorded in `docs/decisions.md` with the reason.
+Machines and their leverage, body measurements and weigh-ins, structured
+running data (heart rate zones, pace per kilometer, cadence, stride — they come
+from a watch, and typing them by hand is a habit nobody keeps), progress photos,
+per-profile feature flags. Each is recorded in `docs/decisions.md` with the
+reason.
 
 ## Open questions
 
@@ -216,3 +226,7 @@ recorded in `docs/decisions.md` with the reason.
   depends on what the logging screen looks like, and that does not exist yet.
 - **Whether a set ever needs different loads on the two sides.** Two rows cover it
   today; if it turns out to be common, it becomes a field.
+- **Whether an exercise's load mode can still change once other people's sets
+  use it.** Its author may change it (D64), and that rewrites the load of every
+  set logged against it — D27 accepts the same for a muscle's weight, as the
+  correction of an attribution. Decided with sessions, when sets exist.

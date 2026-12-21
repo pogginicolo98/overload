@@ -4,8 +4,9 @@ Rules and conventions for this repository, written for AI coding agents (Claude
 Code, Codex, and others) and equally binding on a human contributor. `CLAUDE.md`
 imports this file rather than repeating it, so there is one source of truth.
 
-**Two of the three applications exist.** `apps/server` holds the user model and
-the API's first endpoints; `apps/web` signs in against them. `apps/mobile` does
+**Two of the three applications exist.** `apps/server` holds the user model, the
+exercise catalog and the API's first endpoints; `apps/web` signs in against
+them. `apps/mobile` does
 not exist, and everything else here is a decision taken and not yet built. Each
 application carries an `AGENTS.md` of its own. The reasoning behind every
 decision is in `docs/decisions.md`; read it before reopening a settled
@@ -308,6 +309,11 @@ first endpoint.
   the rule above exists — a retried write duplicating a row — has nothing to
   duplicate here, and forcing a session into the shape of a resource would buy
   nothing and cost every reader a moment of doubt.
+- **What is edited online only is created with a `POST` to its collection**
+  (D65), and the server chooses its identifier. The exercise catalog, programs
+  and timers have no queue behind them (D21), so the retry the rule guards
+  against never happens to them. Changing one is still a `PUT` to its address,
+  with the precondition below.
 - **A write carries the version of the row it believes it is updating**, as an
   `If-Match` header holding the `ETag` the client last read. The server answers
   `412 Precondition Failed` if the resource changed in the meantime, rather than
