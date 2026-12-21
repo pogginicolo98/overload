@@ -2017,6 +2017,11 @@ authentication endpoints rather than on the whole API.
 
 *2026-08-30*
 
+> **Amended by D62** on its rule: an unmet peer range is allowed where a check
+> fails if the package stops working, and the versions below have moved to
+> TypeScript 6.0 and ESLint 10. The reasoning about silent failure stands; the
+> amendment rests on it.
+
 Pins two of the versions D46 left to be chosen when `apps/web` was scaffolded.
 
 **Decision.** TypeScript 5.9.3 and ESLint 9.39.5 — not the current TypeScript
@@ -2467,3 +2472,68 @@ was the procedure, not the signal.
 glob and minimatch under workbox-build, which declares `glob ^11.0.1`. workbox
 runs them at build time, on this repository's own files and its own patterns:
 nothing outside reaches them. They are dismissed as above.
+
+## D62 — An unmet peer range is allowed where a check proves the package works
+
+*2026-12-21*
+
+Amends D53 on its rule, and moves the versions it pinned.
+
+**Decision.** TypeScript moves from 5.9.3 to `~6.0.3`, and ESLint from 9.39.5 to
+10. Two peer ranges are now declared unmet on purpose, in `peerDependencyRules`
+in `pnpm-workspace.yaml`: `openapi-typescript`'s (TypeScript 5) and
+`eslint-plugin-jsx-a11y`'s (ESLint up to 9). D53's rule becomes: **the newest
+version with no unmet peer range, unless a check fails when the package stops
+working under the newer version** — and that check is named next to the
+exception.
+
+**What changed since D53.** ESLint 9 reached end of life on 2026-08-06
+(eslint.org/version-support), so the rule as written now held the project on a
+linter that receives no fixes. Nothing but `eslint-plugin-jsx-a11y` held it
+there, and that plugin has published nothing since October 2024; the pull
+requests that add ESLint 10 to its range have been open since February. Waiting
+for it has no end date.
+
+**Why D53's worry is answered rather than waived.** D53 refused unmet ranges for
+one reason: a linter on a version its plugin does not support does not crash, it
+stops reporting, and that looks exactly like a clean file. That is a claim about
+behavior, and behavior can be tested. `src/test/eslint.test.ts` lints a fixture
+of known accessibility mistakes and requires every rule to report; it was run
+against a configuration without the plugin and against an unparsable fixture,
+and fails on both. On ESLint 10 the plugin reports exactly what it reports on
+9. If a release ever breaks it, the suite says so.
+
+`openapi-typescript` was always the other kind, as D53 already noted: its output
+is regenerated and compared on every pull request, and type-checked. With
+TypeScript 6.0.3 it produces a byte-identical `schema.d.ts`. Its range had been
+narrowing the choice at no cost; with an exception available on the same terms,
+it no longer does.
+
+**Why 6.0 and not 7.** `typescript-eslint` declares `typescript <6.1.0`, and
+there is nothing to test past it: TypeScript 7 no longer ships the JavaScript
+compiler API that both `typescript-eslint` and `openapi-typescript` are built
+on, so the range is a fact rather than a lag. 7.1 is stable, and
+`typescript-eslint` has an experimental backend that runs it beside 6.0; an
+experiment is not what a linter whose silence is the risk should run on. The
+tilde in `~6.0.3` is what holds the line, since `latest` on npm is 7 and a caret
+would accept a 6.1 that `typescript-eslint` refuses.
+
+**What 6.0 asked of the code.** Two compiler options go: `baseUrl`, which 6.0
+reports as deprecated and 7 removes — the `paths` alias works without it — and
+`DOM.Iterable`, now part of `DOM`.
+
+**Why the exceptions are declared rather than left as warnings.** An undeclared
+unmet range keeps the warning visible and disappears on its own when upstream
+widens it. Declared, `pnpm peers check` stays clean, so it keeps meaning what
+D53 needs it to mean: anything it reports is new. The price is removing each
+exception by hand, which is why both have a backlog entry naming the release
+that ends them.
+
+**Consequences.**
+
+- An exception needs a check that fails when the package stops working, not a
+  belief that it works. A package whose failure would be silent and cannot be
+  tested stays a hard limit, as `typescript-eslint` is.
+- TypeScript 7 waits for `typescript-eslint` to accept it and for
+  `openapi-typescript` to generate without the compiler API, or for a generator
+  that does; the backlog holds both conditions.

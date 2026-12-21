@@ -11,19 +11,24 @@ this file says what to do, that one says why.
 | ----------- | -------- | ---------------------------------- | -------- |
 | Node        | 26 LTS   | `.nvmrc`, root `package.json`      | D60      |
 | pnpm        | 11.29.1  | root `package.json` `packageManager` | D33, D60 |
-| TypeScript  | ^5.9.3   | `package.json`, `pnpm-lock.yaml`   | D53      |
-| ESLint      | ^9.39.5  | `package.json`, `pnpm-lock.yaml`   | D53      |
+| TypeScript  | ~6.0.3   | `package.json`, `pnpm-lock.yaml`   | D53, D62 |
+| ESLint      | ^10      | `package.json`, `pnpm-lock.yaml`   | D53, D62 |
 | Vite        | ^8       | `package.json`, `pnpm-lock.yaml`   | D46      |
 | React       | ^19      | `package.json`, `pnpm-lock.yaml`   | D46      |
 | Tailwind    | ^4       | `package.json`, `pnpm-lock.yaml`   | D28      |
 | TanStack Query | ^5    | `package.json`, `pnpm-lock.yaml`   | D29      |
 | Vitest, MSW | ^5, ^3   | `package.json`, `pnpm-lock.yaml`   | D46      |
 
-**TypeScript and ESLint are held below their newest majors on purpose** (D53):
-`typescript-eslint` caps TypeScript below 6.1, `openapi-typescript` caps it at
-5.x, and `eslint-plugin-jsx-a11y` has not declared ESLint 10. The rule that
-produced those numbers, and the one to apply when upgrading: **the newest version
-with no unmet peer range**, which `pnpm peers check` answers in one command.
+**The rule for TypeScript and ESLint, which publish no LTS line** (D53, D62):
+**the newest version with no unmet peer range**, which `pnpm peers check`
+answers in one command — **unless a check fails when the package stops
+working** under the newer version. Then the range can be declared unmet, in
+`peerDependencyRules` in `pnpm-workspace.yaml`, with that check named beside
+it. Two are declared today: `openapi-typescript` (TypeScript 5), whose output CI
+regenerates and compares, and `eslint-plugin-jsx-a11y` (ESLint 9), which
+`src/test/eslint.test.ts` proves still reports. `typescript-eslint` has no
+such check and is a hard limit: it stops below TypeScript 6.1, hence the tilde
+on `~6.0.3`, since `latest` is already 7.
 
 **Tailwind 4 is configured in CSS, not in JavaScript.** There is no
 `tailwind.config.js`: tokens live in `@theme` in `src/index.css`, and the Vite
@@ -90,7 +95,8 @@ apps/web/
     ├── i18n/             the layer and both catalogues (D7)
     ├── lib/              small helpers with no dependencies of their own
     ├── routes/           one file per screen
-    └── test/             the harness: MSW, the render helper, setup
+    └── test/             the harness: MSW, the render helper, setup, and the
+                          lint check with the mistakes it must catch
 ```
 
 Tests sit beside what they test, as `*.test.ts` or `*.test.tsx`. That differs

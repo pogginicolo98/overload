@@ -8,7 +8,7 @@ The evidence is the part that matters. Most of these are found once, inside an
 analysis that is not free to repeat, and rediscovering one costs more than writing
 it down did.
 
-Status on **2026-12-21**: six entries, under § Entries.
+Status on **2026-12-21**: eight entries, under § Entries.
 
 ## How it works
 
@@ -177,3 +177,42 @@ against.
 **What it would take:** `includeManifestIcons: false` in the plugin's options,
 and `scripts/check-service-worker.mjs` extended to require that no icon is in
 the list, so that the decision is checked rather than written down twice.
+
+### TypeScript 7
+
+D62 moved the client to TypeScript `~6.0.3` while 7.1.2 is `latest` on npm.
+TypeScript 7 no longer ships the JavaScript compiler API, and two tools here are
+built on it.
+
+**How it was seen:** on 2026-12-21, `typescript-eslint` 8.76.0 declares
+`typescript >=4.8.4 <6.1.0` in every package, and `openapi-typescript` 7.13.0
+(February 2026) declares `^5.x` and builds `schema.d.ts` with `ts.factory`.
+openapi-ts/openapi-typescript#2872, "Support TypeScript 6 and 7 without a
+runtime compiler dependency", is open.
+
+**What it costs:** a type check slower than 7's native compiler, which on a
+client this size is not measurable.
+
+**What it would take:** `typescript-eslint` accepting 7 as `typescript` — not
+the experimental backend that runs it beside 6 — and either a release of
+`openapi-typescript` with #2872 or a generator that does not use the compiler at
+run time. Then the `openapi-typescript` exception of D62 is re-checked, and the
+tilde moves.
+
+### Two declared peer exceptions, to remove when upstream catches up
+
+`pnpm-workspace.yaml` declares two unmet peer ranges (D62), and nothing removes
+them when they stop being needed: `eslint-plugin-jsx-a11y>eslint` and
+`openapi-typescript>typescript`.
+
+**How it was seen:** on 2026-12-21, `eslint-plugin-jsx-a11y` 6.10.2 declares
+ESLint up to 9 (pull requests #1077, #1079 and #1081 add 10), and
+`openapi-typescript` 7.13.0 declares TypeScript `^5.x`.
+
+**What it costs:** nothing while the checks behind them hold. Left in place
+after upstream widens its range, an exception reads as a decision still in force
+when it is only a leftover.
+
+**What it would take:** for each, a release that declares the version this
+project runs; then the line goes from `peerDependencyRules`, and
+`pnpm peers check` confirms the range is met on its own.
