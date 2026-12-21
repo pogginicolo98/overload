@@ -194,6 +194,12 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "SCHEMA_PATH_PREFIX": "/api/v[0-9]",
     "COMPONENT_SPLIT_REQUEST": True,
+    # The default hook, and one of ours that marks every response field as
+    # required, since DRF never leaves one out (overload/common/schema.py).
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "overload.common.schema.require_every_response_field",
+    ],
 }
 
 AUTH_PASSWORD_VALIDATORS = [
