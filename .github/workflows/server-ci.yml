@@ -37,7 +37,7 @@ jobs:
       # that skips every step below. That is a few seconds, and the price of
       # having a check that always reports.
       postgres:
-        image: postgres:18.6
+        image: postgres:19.0
         env:
           POSTGRES_DB: overload
           POSTGRES_USER: overload
@@ -118,9 +118,9 @@ jobs:
 
       - name: Install uv
         if: steps.scope.outputs.changed == 'true'
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.12.7"
+          version: "0.14.0"
           enable-cache: true
           cache-dependency-glob: apps/server/uv.lock
 

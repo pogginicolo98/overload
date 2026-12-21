@@ -2310,3 +2310,54 @@ the developer would have, and merges it only as part of approved work.
 and was wrong in a way that reading its diff would have caught. That is the
 evidence that a plan is not enough on its own, and the day to put a review of
 the diff back before the merge, with a new entry.
+
+## D59 — The server stack, checked again: PostgreSQL 19 now, Django held on 5.2
+
+*2026-12-21*
+
+Revisits the versions of D45, D47 and D16 after four months, against each
+project's own release data rather than memory.
+
+**Decision.** Python moves to 3.14.11 and PostgreSQL to 19.0; Django stays on
+5.2 LTS; every other dependency moves to the newest version its declared range
+allows. uv in CI moves to 0.14.
+
+**What was checked, and what it said.**
+
+| Component  | Was    | Now     | Why not newer                                          |
+| ---------- | ------ | ------- | ------------------------------------------------------ |
+| Python     | 3.14.7 | 3.14.11 | Django 5.2 does not declare 3.15                       |
+| Django     | 5.2.20 | 5.2.20  | 6.1 is not LTS and ends in December 2027; 6.2 LTS is due in April 2027 |
+| PostgreSQL | 18.6   | 19.0    | —                                                      |
+| mypy       | 2.3.1  | 2.4.1   | both stub packages declare `mypy<2.5`                  |
+| uv (CI)    | 0.12.7 | 0.14.0  | —                                                      |
+
+**Why PostgreSQL 19 now, while it is only 19.0.** § Code standards prefers what
+others have already run, and a `.0` released a month ago is the opposite of
+that. What decides it is that no production database exists yet. Changing major
+today costs a development volume and a CI image; changing it once production
+holds data costs a `pg_upgrade`, planned downtime and a rollback plan. And the
+`.0` risk lands where it is cheapest: by the time step 5 of the roadmap puts a
+database on a server, 19 will have had several patch releases, and development
+and CI will have been running on it all along. 19 is also supported a year
+longer than 18, to November 2031.
+
+**Why Django stays where it is.** D45's reasoning holds unchanged: 6.1 would buy
+features at the price of a forced migration again within a year, when 6.2 LTS
+arrives. The move to 6.2 is the next time this entry is revisited.
+
+**Why uv had to move.** uv ships its list of downloadable interpreters inside
+the binary, so the 0.12 that CI pinned does not know 3.14.11 exists — the trap
+`apps/server/AGENTS.md` already records. The two cannot move separately.
+
+**Consequences.**
+
+- Three `type: ignore[type-arg]` in `common/fields.py` are gone: django-stubs
+  6.1.3 no longer needs them, and mypy's `warn_unused_ignores` reports them. The
+  floor of django-stubs rises to 6.1.3, because the code now depends on it.
+- An existing development database has to be recreated: the PostgreSQL 19 image
+  refuses to start on a volume holding 18's data, which is a trap recorded in
+  `apps/server/AGENTS.md`.
+- **What would overturn the PostgreSQL choice:** a defect in 19 that affects
+  this application before production exists. Going back to 18 is the same
+  recreation of a development volume, and costs as little as this move did.
