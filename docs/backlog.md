@@ -8,7 +8,7 @@ The evidence is the part that matters. Most of these are found once, inside an
 analysis that is not free to repeat, and rediscovering one costs more than writing
 it down did.
 
-Status on **2026-12-21**: eight entries, under § Entries.
+Status on **2026-12-21**: seven entries, under § Entries.
 
 ## How it works
 
@@ -155,28 +155,6 @@ these real.
 **What it would take:** a workbox-build release on glob 13.0.7 or later, which
 the monthly update brings on its own. Then this entry goes, and nothing else
 does: dismissed alerts do not reopen when the version moves past them.
-
-### The icons are precached, though the configuration says they are not
-
-`vite.config.ts` restricts Workbox to `globPatterns: ["**/*.{js,css,html}"]`,
-with a comment saying the icons are deliberately left out, and
-`apps/web/AGENTS.md` says the same. The built service worker precaches
-`icon-192.png` and `icon-512.png` all the same: vite-plugin-pwa adds the icons
-of the web manifest on its own, through `includeManifestIcons`, which defaults
-to true.
-
-**How it was seen:** on 2026-12-21, `pnpm run service-worker --verbose` lists
-seven precached files, the two icons among them — on `master` before the
-upgrade of D60 as well as after it.
-
-**What it costs:** the icons are downloaded on whatever connection the install
-happens over, which is the trade the comment rejects — 74 KiB today, after
-the icons were regenerated, rather than the 187 KiB that comment was written
-against.
-
-**What it would take:** `includeManifestIcons: false` in the plugin's options,
-and `scripts/check-service-worker.mjs` extended to require that no icon is in
-the list, so that the decision is checked rather than written down twice.
 
 ### TypeScript 7
 
