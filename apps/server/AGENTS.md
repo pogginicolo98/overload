@@ -9,15 +9,15 @@ specific to this application. The reasoning behind each choice is in
 
 | What        | Version    | Pinned in                        | Decision |
 | ----------- | ---------- | -------------------------------- | -------- |
-| Python      | 3.14.7     | `.python-version`                | D47      |
+| Python      | 3.14.11    | `.python-version`                | D47, D59 |
 | Django      | 5.2 LTS    | `pyproject.toml`, `uv.lock`      | D45      |
-| PostgreSQL  | 18.6       | `compose.yaml`                   | D16      |
+| PostgreSQL  | 19.0       | `compose.yaml`, `server-ci.yml`  | D16, D59 |
 | Mailgun     | over SMTP  | `DJANGO_EMAIL_URL` in the env    | D20      |
 | psycopg     | 3          | `pyproject.toml`, `uv.lock`      | —        |
 | argon2-cffi | current    | `pyproject.toml`, `uv.lock`      | D19, D51 |
 | DRF         | 3.18+      | `pyproject.toml`, `uv.lock`      | D45      |
 | drf-spectacular | 0.30+  | `pyproject.toml`, `uv.lock`      | D26      |
-| uv          | 0.12+      | —                                | —        |
+| uv          | 0.14+      | `server-ci.yml`                  | D59      |
 
 Django is the one dependency with an upper bound in `pyproject.toml`, because
 D45 puts this project on the LTS line and 6.x is a feature migration rather
@@ -25,7 +25,7 @@ than a security release. Everything else takes a floor and is pinned exactly by
 `uv.lock`, so a major version arrives as a pull request somebody reads (D41).
 
 **Check the LTS line when upgrading, do not assume it.** D45 asks for this
-explicitly, and D47 records how it was last checked.
+explicitly, and D59 records how it was last checked.
 
 ## Getting started
 
@@ -252,6 +252,14 @@ because the symptom is what you will be looking at.
 18. **Argon2 is slow on purpose**, and the suite pays for it on every user it
    creates. If that ever matters, measure it before weakening the hasher in
    tests — the hasher configuration is part of what the suite proves.
+19. **A new PostgreSQL major will not start on the old one's volume.** The image
+    finds `/var/lib/postgresql/18/docker` and refuses, rather than starting a
+    second cluster beside it. *Symptom:* `docker compose up --wait` reports the
+    container exited (1), and the log speaks of `pg_upgrade` and "PostgreSQL
+    data in" the old version's directory. For a development database the answer
+    is `docker compose down -v` and `migrate` again, which loses its data; keep
+    anything worth keeping with `pg_dump` first. A real database gets
+    `pg_upgrade`.
 
 ## Not here yet, and why
 
