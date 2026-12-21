@@ -23,7 +23,7 @@ dev = [
     "pytest-django>=4.14",
     "ruff>=0.16",
     "mypy>=2.3",
-    "django-stubs[compatible-mypy]>=6.1",
+    "django-stubs[compatible-mypy]>=6.1.3",
     # The companion to django-stubs, from the same maintainers. DRF ships no
     # py.typed marker, so without this mypy declines to analyse every view,
     # serializer and throttle in the project.

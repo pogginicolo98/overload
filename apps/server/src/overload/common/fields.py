@@ -10,7 +10,7 @@ def to_lower(value: Any) -> Any:
     return value.lower() if isinstance(value, str) else value
 
 
-class LowercaseFieldMixin(models.Field):  # type: ignore[type-arg]
+class LowercaseFieldMixin(models.Field):
     """Keep this column in lower case, on the way in and on the way out (D48).
 
     Two hooks rather than one, because they cover different paths:
@@ -36,9 +36,9 @@ class LowercaseFieldMixin(models.Field):  # type: ignore[type-arg]
         return to_lower(super().get_prep_value(value))
 
 
-class LowercaseCharField(LowercaseFieldMixin, models.CharField):  # type: ignore[type-arg]
+class LowercaseCharField(LowercaseFieldMixin, models.CharField):
     """A ``CharField`` that only ever holds lower case."""
 
 
-class LowercaseEmailField(LowercaseFieldMixin, models.EmailField):  # type: ignore[type-arg]
+class LowercaseEmailField(LowercaseFieldMixin, models.EmailField):
     """An ``EmailField`` that lowers the local part as well as the domain."""
