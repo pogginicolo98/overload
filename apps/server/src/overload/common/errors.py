@@ -34,7 +34,11 @@ def _codes_by_field(exc: exceptions.ValidationError) -> dict[str, list[str]]:
         # A validation error raised on the serializer as a whole rather than on
         # a field. DRF files it under a key of its own.
         return {api_settings.NON_FIELD_ERRORS_KEY: _as_list(codes)}
-    return {field: _as_list(value) for field, value in codes.items()}
+    # A key is a field name, or the position of an item when the error comes
+    # from a list: `ListField` reports the item that failed by its index. JSON
+    # would turn that integer into a string on the way out anyway; doing it here
+    # keeps the declared return type true.
+    return {str(field): _as_list(value) for field, value in codes.items()}
 
 
 def _as_list(value: Any) -> list[str]:
