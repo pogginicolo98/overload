@@ -119,10 +119,13 @@ jobs:
         if: steps.scope.outputs.changed == 'true'
         run: pnpm run test
 
-      - name: Build, and measure the initial load against the budget
+      - name: Build, measure the initial load, and check the offline shell
         if: steps.scope.outputs.changed == 'true'
         # D32: the budget only exists because this step fails. It gets worse
         # thirty kilobytes at a time, each one individually reasonable.
+        # D29: the shell is precached, or the application does not open without
+        # a connection — which a tooling release could change with a green build.
         run: |
           pnpm run build
           pnpm run budget
+          pnpm run service-worker

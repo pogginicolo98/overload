@@ -6,20 +6,20 @@
  * is slow for reasons nobody can point at. This is the only thing that turns the
  * budget into a fact.
  *
- * What counts is what the browser must have before it can render: the entry
- * chunk, its stylesheet, and the chunks it imports statically — which is what
- * Vite writes into the manifest, so nothing here has to guess from file names.
- * Anything loaded on demand is deliberately not counted.
+ * What counts is what the browser must have before it can render, which
+ * `initial-files.mjs` reads from Vite's manifest. Anything loaded on demand is
+ * deliberately not counted.
  */
 import { readFile } from "node:fs/promises";
 import { argv, exit } from "node:process";
 import { gzipSync } from "node:zlib";
 
+import { DIST, initialFiles } from "./initial-files.mjs";
+
 // D55 raised this from D32's 200 KB. It is insurance rather than a target: the
 // number that matters is measured on a phone on gym wireless, and until then the
 // figure to compare against is what the login page cost, which was 131 KB.
 const LIMIT_BYTES = 300 * 1024;
-const DIST = new URL("../dist/", import.meta.url);
 
 /** gzip and not brotli: Caddy serves both, and gzip is the larger of the two,
  *  so measuring it is the stricter check rather than the flattering one. */
@@ -27,27 +27,7 @@ async function compressedSize(file) {
   return gzipSync(await readFile(new URL(file, DIST))).byteLength;
 }
 
-function initialFiles(manifest) {
-  const entry = Object.values(manifest).find((chunk) => chunk.isEntry);
-  if (!entry) throw new Error("No entry chunk in dist/.vite/manifest.json.");
-
-  const files = new Set();
-  const visit = (chunk) => {
-    if (!chunk || files.has(chunk.file)) return;
-    files.add(chunk.file);
-    for (const css of chunk.css ?? []) files.add(css);
-    // Static imports are modulepreloaded, so the browser fetches them before
-    // it can render. Dynamic imports are not, and are not counted.
-    for (const imported of chunk.imports ?? []) visit(manifest[imported]);
-  };
-  visit(entry);
-  return [...files];
-}
-
-const manifest = JSON.parse(
-  await readFile(new URL(".vite/manifest.json", DIST), "utf8"),
-);
-const files = initialFiles(manifest);
+const files = await initialFiles();
 const sizes = await Promise.all(files.map(compressedSize));
 const total = sizes.reduce((sum, size) => sum + size, 0);
 

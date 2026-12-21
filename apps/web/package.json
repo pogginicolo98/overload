@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "budget": "node scripts/check-bundle-size.mjs"
+    "budget": "node scripts/check-bundle-size.mjs",
+    "service-worker": "node scripts/check-service-worker.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.24",
