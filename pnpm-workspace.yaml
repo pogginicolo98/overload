@@ -15,3 +15,16 @@ packages:
 # the worker is never used.
 allowBuilds:
   msw: false
+
+# Peer ranges this workspace declares unmet on purpose (D62). D53's rule is the
+# newest version with no unmet peer range, and an exception is allowed only
+# where a check fails if the package stops working under the newer version —
+# because what an unmet range risks is a tool that stops working without
+# failing. Each goes when its package declares the version itself.
+peerDependencyRules:
+  allowedVersions:
+    # Declares ESLint up to 9 and has published nothing since October 2024,
+    # while ESLint 9 has been end of life since August 2026.
+    # src/test/eslint.test.ts lints a file of known accessibility mistakes and
+    # requires each rule to fire.
+    eslint-plugin-jsx-a11y>eslint: "10"
