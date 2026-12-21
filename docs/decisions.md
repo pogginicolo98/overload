@@ -995,6 +995,10 @@ ourselves.
 
 *2026-08-28*
 
+> **Amended by D63** on what the service worker precaches: the manifest's
+> icons are precached alongside the shell. The single cache of API data
+> stands.
+
 **Decision.** Server state is TanStack Query, persisted to IndexedDB. The queue of
 writes that D21 requires is the library's paused-mutation mechanism, not ours.
 Genuinely client-side state — the running timer, transient interface state — is
@@ -2537,3 +2541,45 @@ that ends them.
 - TypeScript 7 waits for `typescript-eslint` to accept it and for
   `openapi-typescript` to generate without the compiler API, or for a generator
   that does; the backlog holds both conditions.
+
+## D63 — The manifest's icons are precached with the shell
+
+*2026-12-21*
+
+Amends D29 on what the service worker precaches. Its single cache of API data
+stands.
+
+**Decision.** The service worker precaches the icons the web manifest declares,
+alongside the shell. `includeManifestIcons: true` is written out in
+`vite.config.ts`, and `pnpm run service-worker` requires every icon of the built
+manifest in the precache. `favicon.ico` and `apple-touch-icon.png`, which the
+manifest does not declare, stay out.
+
+**What was found.** D29 says the service worker precaches "the application
+shell and nothing else", and the configuration added that the icons were left
+out on purpose: downloading them on whatever connection the install happens
+over bought nothing the launcher needs. The built service worker precached them
+all the same, with vite-plugin-pwa 1 before the upgrade of D60 as with 2 after
+it: the plugin adds the manifest's icons on its own, past `globPatterns`,
+through an option that defaults to true. The check of D60 printed the list, and
+the two icons were in it.
+
+**Why the behavior is kept rather than the intention.** It is the plugin's
+default, and the default is the established option. The cost is small and
+bounded: 74 KiB today, downloaded once per install or icon change. In exchange,
+anything that later shows an icon without a connection — a notification, a mark
+in the interface — finds it. And what D29 guards against is a second cache of
+API data disagreeing with TanStack Query; a static file whose revision Workbox
+tracks has nothing to disagree with.
+
+**Why not `favicon.ico` and `apple-touch-icon.png` as well.** A browser tab
+reads the first, and iOS reads the second when adding to the Home Screen. The
+installed application reads neither, so precaching them would download them for
+nothing.
+
+**Consequences.**
+
+- The precache is the shell and the manifest's icons. A web font would belong
+  there too; API data still does not.
+- A change to the icons costs every installed client one download of each, at
+  its next update.

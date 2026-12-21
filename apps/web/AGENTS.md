@@ -56,7 +56,7 @@ Run from `apps/web`.
 | `pnpm run dev`         | the development server, with the API proxy        |
 | `pnpm run build`       | type check, then a production build               |
 | `pnpm run budget`      | measure the initial load against the ceiling (D55) |
-| `pnpm run service-worker` | check the build precaches the offline shell (D29) |
+| `pnpm run service-worker` | check the build precaches the offline shell and the icons (D29, D63) |
 | `pnpm run api-types`   | regenerate `src/api/schema.d.ts` from `specs/`    |
 | `uv run tools/icons/generate.py` | regenerate `public/` from the icon master (from the repository root) |
 | `pnpm run lint`        | ESLint, including the type-aware and a11y rules   |
@@ -146,9 +146,11 @@ first produced:
   whatever produced it flattened the rounded artwork onto black. Composing from
   the glyph instead removed a flood-fill workaround and took `icon-512.png` from
   187 KiB to 62.
-- **The icons are not precached by the service worker.** They are not the shell:
-  the launcher has the icon once the application is installed. A web font, if one
-  is ever added, would belong there.
+- **The manifest's icons are precached by the service worker** (D63), next to
+  the shell. vite-plugin-pwa adds them through `includeManifestIcons`, past
+  `globPatterns`, so the glob alone does not say what is precached: the built
+  list does, and `pnpm run service-worker --verbose` prints it. `favicon.ico`
+  and `apple-touch-icon.png` are not in the manifest and are not precached.
 
 ## Conventions
 

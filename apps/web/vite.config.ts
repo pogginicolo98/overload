@@ -54,16 +54,20 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
+        // The icons above are precached as well (D63). This is the plugin's
+        // default, written out because globPatterns below reads as if it
+        // excluded them: the plugin adds them on its own, past the glob. The
+        // cost is one download per install or icon change, and in exchange
+        // whatever shows an icon offline finds it. favicon.ico and
+        // apple-touch-icon.png are not in the manifest and stay out: a browser
+        // tab and iOS's Add to Home Screen read them, not the installed app.
+        includeManifestIcons: true,
         workbox: {
-          // D29: the shell, and nothing else. There is exactly one cache of API
+          // D29: the shell, and no API data. There is exactly one cache of API
           // data in this client and it belongs to TanStack Query — two caching
           // layers that do not know about each other produce the bug where
           // stale data appears and nobody can tell which layer it came from.
-          //
-          // The icons are deliberately not in here. They are not the shell: the
-          // launcher has the icon once the application is installed, and
-          // precaching 187 KiB of PNG means downloading it on whatever
-          // connection the install happens over. A web font would belong.
+          // A web font would belong in here too.
           globPatterns: ["**/*.{js,css,html}"],
           navigateFallback: "/index.html",
           navigateFallbackDenylist: [/^\/api\//],

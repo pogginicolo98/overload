@@ -125,6 +125,7 @@ jobs:
         # thirty kilobytes at a time, each one individually reasonable.
         # D29: the shell is precached, or the application does not open without
         # a connection — which a tooling release could change with a green build.
+        # D63: so are the manifest's icons, which the plugin adds on its own.
         run: |
           pnpm run build
           pnpm run budget
