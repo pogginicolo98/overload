@@ -100,9 +100,10 @@ The order matters, and the last steps are the ones that get skipped:
    something similar, look for the constraint that is not in the request, and say
    what you found. A request that turns out to be two requests is worth splitting
    here, not halfway through.
-2. **Decide the approach and say what it is**, including what you are deliberately
-   not doing. Where two approaches are both defensible, name the trade-off instead
-   of picking one silently.
+2. **Design the work, present it, and wait for approval.** Say what the approach
+   is, what you are deliberately not doing and which tests you will write. Where
+   two approaches are both defensible, name the trade-off instead of picking one
+   silently. Nothing is implemented until the developer approves the plan (D58).
 3. **Implement it**, following § Code standards — the closest existing pattern
    first.
 4. **Review your own work as if someone else had written it.** Re-read the diff
@@ -119,11 +120,14 @@ The order matters, and the last steps are the ones that get skipped:
 8. **If anything fails — a test, a lint, a regression — go back to the step that
    was wrong and repeat from there.** The work is not done while the suite is red,
    and a test bent until it passes is not a test.
-9. **Commit** (§ Rules for agents), then report what changed, how it was verified,
-   and anything noticed along the way and left out.
+9. **Commit, open the pull request and merge it** (§ Git, § Rules for agents),
+   then report what changed, how it was verified, and anything noticed along the
+   way and left out.
 
-Steps 1 and 2 scale with the change: a one-line fix does not need a written plan,
-but it does need the reason it is the right line.
+Steps 1 and 2 scale with the change: a one-line fix does not need a long plan,
+but it does need the reason it is the right line — and it still waits for
+approval. A change that grows beyond its plan while it is being made goes back to
+step 2.
 
 ## Code standards
 
@@ -363,7 +367,8 @@ The default branch is `master`. Work is tracked in GitHub Issues.
    is `bug`, `feature`, or `improvement` — e.g. `feature/42-rir-tracking`.
 2. Open a PR whose title is the sentence describing the change, with
    `Closes #<issue>` in the body.
-3. Self-review, then **squash & merge** and delete the branch.
+3. Self-review, then **squash & merge** once both gates are green on a branch up
+   to date with `master`, and delete the branch.
 
 An issue is assigned to whoever will do it; a pull request is not, since it already
 has an author. The assignee is not there to say who is responsible — with one
@@ -422,11 +427,27 @@ that is a sign it should have been two PRs.
 - **Write down what you learn.** A constraint, a command that must be run a
   certain way, a trap that cost time: add it to the relevant `AGENTS.md` as part
   of the same task. Record the confusing symptom too, not just the fix.
-- **Commit your own work. Push a working branch, never `master`.** Commit the
-  change once it is done, without waiting to be asked. Pushing the branch for the
-  work is allowed as part of opening its pull request, and only then — `master` is
-  never pushed by an agent, in any circumstance, and merging is the developer's.
-  Do not add yourself as a co-author.
+- **Commit your own work, and carry an approved change through to `master`.**
+  Commit the change once it is done, without waiting to be asked. Once the
+  developer has approved the plan (§ Working on a change), the agent pushes the
+  branch, opens the pull request, closes the pull requests the approved work makes
+  redundant, and squash-merges into `master` itself (D58) — on these conditions:
+  - **Nothing is left uncovered.** Every behavior the change adds or alters is
+    covered by tests the agent wrote or updated (§ Tests), and the whole suite
+    and every check are green, locally and in CI. A missing check counts as a red
+    one.
+  - **The diff matches the plan.** Re-read the final diff against the approved
+    plan before merging. Work that grew beyond it goes back to the developer
+    instead of being merged.
+  - **Through the ruleset, never around it.** `master` is never pushed directly;
+    no administrator bypass, no change to the ruleset, no disabled or skipped
+    check.
+  - **`master` is checked after the merge.** If the merge turned its CI red,
+    revert it at once, without asking — the revert restores what was approved —
+    and present the fix as new work.
+
+  Deploying stays the developer's (D36), and so does anything outside an
+  approved plan. Do not add yourself as a co-author.
 - **Commits have to be worth reading.** The history is how a change gets
   understood, found and reverted a year from now, so:
   - **One concern per commit.** A fix travels with the tests that prove it;
