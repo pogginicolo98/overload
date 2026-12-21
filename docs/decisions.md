@@ -2255,3 +2255,58 @@ The condition to watch is the count.
 - § Localization gains a sentence saying this, so that the next person does not
   read "the client decides the words" and wonder how mail happens.
 - Nothing about the client changes. It still receives codes and never sentences.
+
+## D58 — An agent carries an approved change through to `master`
+
+*2026-12-21*
+
+Changes § Rules for agents, which kept merging for the developer, and
+§ Working on a change, which let a small change go ahead without a plan.
+
+**Decision.** Before any change, an agent designs the work and presents it: the
+approach, what it deliberately leaves out, the tests it will write, the
+trade-offs. Nothing is implemented until the developer approves that plan, and
+that holds for a one-line fix too. Once the plan is approved, the agent carries
+it through on its own — issue, branch, implementation, tests, pull request — and
+squash-merges into `master` when every check is green. It may close a pull
+request, its own or Dependabot's, when the approved work makes it redundant.
+
+**Why the approval moves from the diff to the plan.** With one developer, a pull
+request waiting for a human merge waits for the one person whose evening it is.
+The plan is where a correction is cheap: the wrong approach caught before it is
+written costs a sentence, caught in review it costs the work. The developer still
+decides what gets built and how; what the agent no longer waits for is a click
+confirming checks it can read as well as anyone.
+
+**What makes it safe, and has to stay true.**
+
+- **The ruleset of D40 is unchanged.** Nothing reaches `master` but a squash
+  merge of a pull request whose two gates passed on a branch up to date with it.
+  The agent merges through the ruleset and never around it: no administrator
+  bypass, no change to the ruleset, no disabled or skipped check.
+- **The gates only prove what the tests cover, so the agent owns the tests.**
+  Every behavior a change adds or alters is covered in the same change
+  (§ Tests); where a test is genuinely impossible, the pull request says why. A
+  missing check counts as a red one: #42 sat for seven weeks with no run at all,
+  and "nothing failed" is not the same as "passed".
+- **The diff is held against the plan.** Before merging, the agent re-reads the
+  final diff against what was approved. Work that outgrew the plan — a second
+  concern, a decision nobody took — goes back to the developer instead of being
+  merged.
+- **`master` is checked after every merge.** If the merge turned its CI red, the
+  agent reverts it at once without asking, since the revert restores the state
+  the developer approved, and presents the fix as new work.
+
+**What stays the developer's.** Deploying, because D36 makes shipping a separate
+act from merging. Anything outside an approved plan. And the decisions in this
+file: an agent writes the entry for a choice the developer made, never for one
+it made alone.
+
+**Dependency updates are not an exception to D41.** A Dependabot pull request is
+still read before it is merged, never merged automatically. The agent reads it as
+the developer would have, and merges it only as part of approved work.
+
+**The condition that would overturn it**: a merged change that passed every gate
+and was wrong in a way that reading its diff would have caught. That is the
+evidence that a plan is not enough on its own, and the day to put a review of
+the diff back before the merge, with a new entry.
