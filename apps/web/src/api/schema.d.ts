@@ -111,6 +111,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The exercise catalog, by name
+         * @description A page of the catalog, with the cursor to the next one.
+         */
+        get: operations["exercises_list"];
+        put?: never;
+        /**
+         * Add an exercise to the catalog
+         * @description Add an exercise, and answer with it and the tag to change it with.
+         */
+        post: operations["exercises_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/{id}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One exercise of the catalog
+         * @description The exercise with its muscles, and its tag.
+         */
+        get: operations["exercises_retrieve"];
+        /**
+         * Replace an exercise, if it has not moved since it was read
+         * @description Write the name, the load mode and the whole list of muscles.
+         */
+        put: operations["exercises_update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invitations/": {
         parameters: {
             query?: never;
@@ -215,6 +263,61 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * @description An exercise with its muscles, as one resource under one ``ETag``.
+         *
+         *     The muscles are written inside the exercise and replaced whole, so a client
+         *     sends what it wants the list to be rather than a sequence of edits to it —
+         *     which is what a ``PUT`` means, and what keeps one version covering both.
+         *
+         *     Who created the exercise is not sent. A client needs to know whether *its*
+         *     user may change it, and ``editable`` answers exactly that without handing
+         *     every member of the instance a list of who added what.
+         */
+        Exercise: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            load_mode: components["schemas"]["LoadModeEnum"];
+            muscles: components["schemas"]["ExerciseMuscle"][];
+            readonly editable: boolean;
+        };
+        /**
+         * @description A muscle the exercise works. ``weight`` may be left out, and then comes
+         *     from the role (D27) — which is what almost every exercise wants.
+         */
+        ExerciseMuscle: {
+            muscle_group: components["schemas"]["MuscleGroupEnum"];
+            role: components["schemas"]["RoleEnum"];
+            /** Format: decimal */
+            weight: string;
+        };
+        /**
+         * @description A muscle the exercise works. ``weight`` may be left out, and then comes
+         *     from the role (D27) — which is what almost every exercise wants.
+         */
+        ExerciseMuscleRequest: {
+            muscle_group: components["schemas"]["MuscleGroupEnum"];
+            role: components["schemas"]["RoleEnum"];
+            /** Format: decimal */
+            weight?: string;
+        };
+        /**
+         * @description An exercise with its muscles, as one resource under one ``ETag``.
+         *
+         *     The muscles are written inside the exercise and replaced whole, so a client
+         *     sends what it wants the list to be rather than a sequence of edits to it —
+         *     which is what a ``PUT`` means, and what keeps one version covering both.
+         *
+         *     Who created the exercise is not sent. A client needs to know whether *its*
+         *     user may change it, and ``editable`` answers exactly that without handing
+         *     every member of the instance a list of who added what.
+         */
+        ExerciseRequest: {
+            name: string;
+            load_mode: components["schemas"]["LoadModeEnum"];
+            muscles: components["schemas"]["ExerciseMuscleRequest"][];
+        };
+        /**
          * @description An invitation as its issuer sees it afterwards.
          *
          *     **Without its token.** That is returned once, by the response that creates
@@ -249,11 +352,49 @@ export interface components {
             readonly token: string;
         };
         /**
+         * @description * `total` - Total
+         *     * `per_side` - Per side
+         *     * `bodyweight` - Bodyweight
+         *     * `bodyweight_plus` - Bodyweight plus load
+         *     * `bodyweight_assisted` - Bodyweight, assisted
+         * @enum {string}
+         */
+        LoadModeEnum: "total" | "per_side" | "bodyweight" | "bodyweight_plus" | "bodyweight_assisted";
+        /**
          * @description * `en` - English
          *     * `it` - Italiano
          * @enum {string}
          */
         LocaleEnum: "en" | "it";
+        /**
+         * @description * `chest` - Chest
+         *     * `back` - Back
+         *     * `shoulders` - Shoulders
+         *     * `biceps` - Biceps
+         *     * `triceps` - Triceps
+         *     * `quadriceps` - Quadriceps
+         *     * `hamstrings` - Hamstrings
+         *     * `glutes` - Glutes
+         *     * `calves` - Calves
+         *     * `core` - Core
+         *     * `forearms` - Forearms
+         *     * `neck` - Neck
+         * @enum {string}
+         */
+        MuscleGroupEnum: "chest" | "back" | "shoulders" | "biceps" | "triceps" | "quadriceps" | "hamstrings" | "glutes" | "calves" | "core" | "forearms" | "neck";
+        PaginatedExerciseList: {
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cD00ODY%3D"
+             */
+            next: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+             */
+            previous: string | null;
+            results: components["schemas"]["Exercise"][];
+        };
         /**
          * @description An address to verify, and the password that says it is really you.
          *
@@ -280,6 +421,12 @@ export interface components {
             username: string;
             password: string;
         };
+        /**
+         * @description * `primary` - Primary
+         *     * `secondary` - Secondary
+         * @enum {string}
+         */
+        RoleEnum: "primary" | "secondary";
         /**
          * @description Credentials. D20 asks the form for "username or email", so the field is
          *     named for what it holds rather than for one of the two things it accepts.
@@ -554,6 +701,183 @@ export interface operations {
             };
             /** @description Too many attempts. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exercises_list: {
+        parameters: {
+            query?: {
+                /** @description The pagination cursor value. */
+                cursor?: string;
+                /** @description Only exercises whose name contains this, case regardless. */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedExerciseList"];
+                };
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exercises_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exercise"];
+                };
+            };
+            /** @description The body was not accepted. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exercises_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exercise"];
+                };
+            };
+            /** @description Unchanged since the tag presented. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such exercise. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exercises_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Exercise"];
+                };
+            };
+            /** @description The body was not accepted. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Nobody is signed in. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not this person's to change. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No such exercise. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description It changed since it was read. */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description An If-Match header is required. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

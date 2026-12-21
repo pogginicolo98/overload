@@ -133,6 +133,130 @@ paths:
           description: That link cannot be used.
         '429':
           description: Too many attempts.
+  /api/v1/exercises/:
+    get:
+      operationId: exercises_list
+      description: A page of the catalog, with the cursor to the next one.
+      summary: The exercise catalog, by name
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: The pagination cursor value.
+        schema:
+          type: string
+      - in: query
+        name: search
+        schema:
+          type: string
+        description: Only exercises whose name contains this, case regardless.
+      tags:
+      - exercises
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedExerciseList'
+          description: ''
+        '401':
+          description: Nobody is signed in.
+    post:
+      operationId: exercises_create
+      description: Add an exercise, and answer with it and the tag to change it with.
+      summary: Add an exercise to the catalog
+      tags:
+      - exercises
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+          description: ''
+        '400':
+          description: The body was not accepted.
+        '401':
+          description: Nobody is signed in.
+  /api/v1/exercises/{id}/:
+    get:
+      operationId: exercises_retrieve
+      description: The exercise with its muscles, and its tag.
+      summary: One exercise of the catalog
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - exercises
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+          description: ''
+        '304':
+          description: Unchanged since the tag presented.
+        '401':
+          description: Nobody is signed in.
+        '404':
+          description: No such exercise.
+    put:
+      operationId: exercises_update
+      description: Write the name, the load mode and the whole list of muscles.
+      summary: Replace an exercise, if it has not moved since it was read
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - exercises
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Exercise'
+          description: ''
+        '400':
+          description: The body was not accepted.
+        '401':
+          description: Nobody is signed in.
+        '403':
+          description: Not this person's to change.
+        '404':
+          description: No such exercise.
+        '412':
+          description: It changed since it was read.
+        '428':
+          description: An If-Match header is required.
   /api/v1/invitations/:
     get:
       operationId: invitations_list
@@ -277,6 +401,103 @@ paths:
           description: This instance cannot send email.
 components:
   schemas:
+    Exercise:
+      type: object
+      description: |-
+        An exercise with its muscles, as one resource under one ``ETag``.
+
+        The muscles are written inside the exercise and replaced whole, so a client
+        sends what it wants the list to be rather than a sequence of edits to it —
+        which is what a ``PUT`` means, and what keeps one version covering both.
+
+        Who created the exercise is not sent. A client needs to know whether *its*
+        user may change it, and ``editable`` answers exactly that without handing
+        every member of the instance a list of who added what.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        load_mode:
+          $ref: '#/components/schemas/LoadModeEnum'
+        muscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExerciseMuscle'
+        editable:
+          type: boolean
+          readOnly: true
+      required:
+      - editable
+      - id
+      - load_mode
+      - muscles
+      - name
+    ExerciseMuscle:
+      type: object
+      description: |-
+        A muscle the exercise works. ``weight`` may be left out, and then comes
+        from the role (D27) — which is what almost every exercise wants.
+      properties:
+        muscle_group:
+          $ref: '#/components/schemas/MuscleGroupEnum'
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+      required:
+      - muscle_group
+      - role
+      - weight
+    ExerciseMuscleRequest:
+      type: object
+      description: |-
+        A muscle the exercise works. ``weight`` may be left out, and then comes
+        from the role (D27) — which is what almost every exercise wants.
+      properties:
+        muscle_group:
+          $ref: '#/components/schemas/MuscleGroupEnum'
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        weight:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,1}(?:\.\d{0,2})?$
+      required:
+      - muscle_group
+      - role
+    ExerciseRequest:
+      type: object
+      description: |-
+        An exercise with its muscles, as one resource under one ``ETag``.
+
+        The muscles are written inside the exercise and replaced whole, so a client
+        sends what it wants the list to be rather than a sequence of edits to it —
+        which is what a ``PUT`` means, and what keeps one version covering both.
+
+        Who created the exercise is not sent. A client needs to know whether *its*
+        user may change it, and ``editable`` answers exactly that without handing
+        every member of the instance a list of who added what.
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        load_mode:
+          $ref: '#/components/schemas/LoadModeEnum'
+        muscles:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExerciseMuscleRequest'
+      required:
+      - load_mode
+      - muscles
+      - name
     Invitation:
       type: object
       description: |-
@@ -348,6 +569,20 @@ components:
       - id
       - is_usable
       - token
+    LoadModeEnum:
+      enum:
+      - total
+      - per_side
+      - bodyweight
+      - bodyweight_plus
+      - bodyweight_assisted
+      type: string
+      description: |-
+        * `total` - Total
+        * `per_side` - Per side
+        * `bodyweight` - Bodyweight
+        * `bodyweight_plus` - Bodyweight plus load
+        * `bodyweight_assisted` - Bodyweight, assisted
     LocaleEnum:
       enum:
       - en
@@ -356,6 +591,55 @@ components:
       description: |-
         * `en` - English
         * `it` - Italiano
+    MuscleGroupEnum:
+      enum:
+      - chest
+      - back
+      - shoulders
+      - biceps
+      - triceps
+      - quadriceps
+      - hamstrings
+      - glutes
+      - calves
+      - core
+      - forearms
+      - neck
+      type: string
+      description: |-
+        * `chest` - Chest
+        * `back` - Back
+        * `shoulders` - Shoulders
+        * `biceps` - Biceps
+        * `triceps` - Triceps
+        * `quadriceps` - Quadriceps
+        * `hamstrings` - Hamstrings
+        * `glutes` - Glutes
+        * `calves` - Calves
+        * `core` - Core
+        * `forearms` - Forearms
+        * `neck` - Neck
+    PaginatedExerciseList:
+      type: object
+      required:
+      - next
+      - previous
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Exercise'
     PendingEmailRequest:
       type: object
       description: |-
@@ -404,6 +688,14 @@ components:
       - password
       - token
       - username
+    RoleEnum:
+      enum:
+      - primary
+      - secondary
+      type: string
+      description: |-
+        * `primary` - Primary
+        * `secondary` - Secondary
     SignInRequest:
       type: object
       description: |-
