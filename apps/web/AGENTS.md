@@ -9,15 +9,15 @@ this file says what to do, that one says why.
 
 | What        | Version  | Pinned in                          | Decision |
 | ----------- | -------- | ---------------------------------- | -------- |
-| Node        | 24 LTS   | `.nvmrc`, root `package.json`      | D53      |
-| pnpm        | 11.24.0  | root `package.json` `packageManager` | D33    |
+| Node        | 26 LTS   | `.nvmrc`, root `package.json`      | D60      |
+| pnpm        | 11.29.1  | root `package.json` `packageManager` | D33, D60 |
 | TypeScript  | ^5.9.3   | `package.json`, `pnpm-lock.yaml`   | D53      |
 | ESLint      | ^9.39.5  | `package.json`, `pnpm-lock.yaml`   | D53      |
 | Vite        | ^8       | `package.json`, `pnpm-lock.yaml`   | D46      |
 | React       | ^19      | `package.json`, `pnpm-lock.yaml`   | D46      |
 | Tailwind    | ^4       | `package.json`, `pnpm-lock.yaml`   | D28      |
 | TanStack Query | ^5    | `package.json`, `pnpm-lock.yaml`   | D29      |
-| Vitest, MSW | ^4, ^2   | `package.json`, `pnpm-lock.yaml`   | D46      |
+| Vitest, MSW | ^5, ^3   | `package.json`, `pnpm-lock.yaml`   | D46      |
 
 **TypeScript and ESLint are held below their newest majors on purpose** (D53):
 `typescript-eslint` caps TypeScript below 6.1, `openapi-typescript` caps it at
@@ -51,6 +51,7 @@ Run from `apps/web`.
 | `pnpm run dev`         | the development server, with the API proxy        |
 | `pnpm run build`       | type check, then a production build               |
 | `pnpm run budget`      | measure the initial load against the ceiling (D55) |
+| `pnpm run service-worker` | check the build precaches the offline shell (D29) |
 | `pnpm run api-types`   | regenerate `src/api/schema.d.ts` from `specs/`    |
 | `uv run tools/icons/generate.py` | regenerate `public/` from the icon master (from the repository root) |
 | `pnpm run lint`        | ESLint, including the type-aware and a11y rules   |
@@ -63,7 +64,8 @@ Run from `apps/web`.
 
 ```bash
 pnpm run lint && pnpm run format:check && pnpm run types \
-  && pnpm run test && pnpm run build && pnpm run budget
+  && pnpm run test && pnpm run build && pnpm run budget \
+  && pnpm run service-worker
 ```
 
 `.github/workflows/web-ci.yml` runs exactly that list, plus a check that
@@ -77,7 +79,7 @@ apps/web/
 ├── public/               generated icons — see § The icons
 ├── vite.config.ts        the plugins, the API proxy (D54), Vitest
 ├── eslint.config.js      flat config; type-aware rules and jsx-a11y
-├── scripts/              the bundle budget check (D32)
+├── scripts/              the bundle budget (D32) and the offline shell (D29)
 └── src/
     ├── main.tsx          i18n, the query client, the root
     ├── App.tsx           which of the screens to show
@@ -163,8 +165,8 @@ first produced:
   one-handed, on a phone, between two sets.
 - **`@/` means `src/`.** Relative imports beyond one level are not used.
 - **Anything added to the initial load is measured.** `pnpm run budget` is not
-  advisory. The ceiling is 300 KB (D55) against 131 KB today, and it fails the
-  build: moving the number is allowed, moving it silently is not.
+  advisory. The ceiling is 300 KB (D55) against 146 KB on 2026-12-21, and it fails
+  the build: moving the number is allowed, moving it silently is not.
 
 ## Traps
 
@@ -213,7 +215,46 @@ because the symptom is what you will be looking at.
     change in content.
 11. **`node --version` locally drifts.** Same class as the stale uv in
     `apps/server/AGENTS.md`: patch releases of a runtime, security fixes
-    included. `nvm install 24 --latest-npm` before trusting `.nvmrc`.
+    included. `fnm install` or `nvm install`, which both read `.nvmrc`, before
+    trusting it.
+12. **msw 3 renamed `onUnhandledRequest` to `onUnhandledFrame`, and an option it
+    does not know is ignored.** *Symptom:* none in the suite — every test still
+    passes, while a request with no handler goes out to the network and only
+    warns. `src/test/msw.test.ts` fails if that happens again; `tsc` caught it
+    the first time.
+13. **Deleting `pnpm-lock.yaml` does not re-resolve anything** while
+    `node_modules` exists: pnpm rebuilds the lock file from its own copy in
+    `node_modules/.pnpm/lock.yaml` and reports "Already up to date". *Symptom:*
+    the advisories a fresh resolution would fix are all still there. Delete
+    both `node_modules` directories as well — see § Security advisories.
+
+## Security advisories
+
+Dependabot's alerts work for this client, and its security updates often do
+not: for a vulnerable transitive dependency the job fails with
+`dependency_file_not_resolvable` and no pull request arrives. An alert still
+open after its update was due is fixed by hand (D61).
+
+1. **Inside the ranges first.** Most advisories are fixed by a version every
+   parent already accepts, and only a fresh resolution picks it up — an update
+   leaves a transitive dependency where it is as long as it still satisfies its
+   range:
+
+   ```bash
+   rm -rf node_modules apps/web/node_modules pnpm-lock.yaml   # repository root
+   pnpm install && pnpm audit
+   ```
+
+   Then the whole gate, since every transitive version may have moved.
+2. **What is left is blocked by a parent's range.** Read the advisory against
+   how the package is used here. If the vulnerable code cannot be reached —
+   build-time tooling running on this repository's own files, say — dismiss the
+   alert as a tolerable risk, with that reason written in the dismissal, and add
+   a `docs/backlog.md` entry naming the parent release that would lift it.
+3. **Reachable and blocked:** an `overrides` entry in
+   `pnpm-workspace.yaml`, scoped to that parent (`parent>child`), with a comment
+   saying which advisory and when it can go — and a test of whatever the parent
+   does with it, since that combination is one its maintainers never ran.
 
 ## Not here yet, and why
 

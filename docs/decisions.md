@@ -2361,3 +2361,109 @@ the binary, so the 0.12 that CI pinned does not know 3.14.11 exists — the trap
 - **What would overturn the PostgreSQL choice:** a defect in 19 that affects
   this application before production exists. Going back to 18 is the same
   recreation of a development volume, and costs as little as this move did.
+
+## D60 — The web toolchain, checked again: Node 26, pnpm held on 11
+
+*2026-12-21*
+
+Revisits the versions D46 and D53 pinned when `apps/web` was scaffolded.
+
+**Decision.** Node moves from 24 to 26. pnpm moves to 11.29.1, the newest of
+its line, and not to 12. Every dependency moves to the newest version its range
+allows, and eight take a new major: i18next 27, react-i18next 18, msw 3,
+vitest 5, @testing-library/jest-dom 8, jsdom 31, vite-plugin-pwa 2 and
+@hookform/resolvers 7.
+
+**Why Node 26.** Both 24 and 26 are long-term-support lines, which is what
+§ Code standards asks for; the difference is where each one is. 26 became the
+active LTS on 2026-10-28 and is supported until April 2029. 24 moved to
+maintenance on 2026-10-20 and ends in April 2028. Every engine range in the
+tree accepts 26.
+
+**Why not pnpm 12.** Dependabot runs pnpm inside its own updater image, which
+bakes in one pnpm 12 release. A project that pins any other pnpm 12 makes every
+npm job of Dependabot — version updates and security updates alike — fail
+while trying to download its pinned version
+(dependabot/dependabot-core#17187, open). Pinning the baked version exactly
+would work until Dependabot moves its image, which it does without notice. pnpm
+11 is still maintained (11.29.1 is from December 2026), so staying there costs
+nothing that a broken updater would not cost more.
+
+**How the majors were checked.** Each one's release notes were read against
+where this client uses it, and the whole gate was run on the result:
+
+- **msw 3 renamed `onUnhandledRequest` to `onUnhandledFrame`**, and ignores an
+  option it does not know. The suite still passed under the old name, while a
+  request with no handler went out to the network with a warning; only `tsc`
+  noticed. A test now proves the harness refuses such a request, and fails
+  under the old name or under `"warn"`.
+- **i18next 27 changed defaults** — `fallbackLng`, `returnEmptyString`,
+  strict interpolation types. This client already sets the fallback explicitly,
+  has no empty translation and passes the one variable it interpolates.
+- **vitest 5 made `toHaveTextContent` strict** for its own matchers. This suite
+  uses jest-dom's, which still matches a substring: checked directly, since an
+  exact match would have quietly weakened every `not.toHaveTextContent`.
+- The breaking changes of @hookform/resolvers 6 and 7 concern the Effect and
+  TypeBox resolvers; this client uses zod. vite-plugin-pwa 2 only widens a peer
+  range. jsdom 31 needs Node 24.15 or 26.
+
+**And a check that did not exist.** What the service worker precaches is
+decided by vite-plugin-pwa and Workbox, and a release that read the
+configuration differently would ship a shorter list with a green build. The
+application would then stop opening offline, which nobody tries by hand. CI now
+reads the list out of the built service worker and requires the shell in it.
+
+**Consequences.**
+
+- The budget moves from 143 to 146 KB, within the 300 of D55.
+- pnpm 12 waits for the Dependabot issue to close: an entry in
+  `docs/backlog.md` holds the condition.
+
+## D61 — Advisories on transitive JavaScript dependencies are fixed by hand
+
+*2026-12-21*
+
+Refines D41, whose premise holds only part of the time in this ecosystem.
+
+**What was found.** D41 keeps Dependabot's security updates on so that a
+vulnerable dependency produces a pull request the moment an advisory exists.
+For transitive npm dependencies in this pnpm workspace that held only some of
+the time: many of those jobs failed with `dependency_file_not_resolvable`, and
+the alerts they were for stayed open. On 2026-12-21, with every pull request
+Dependabot had opened merged or closed, 29 alerts were still open, all on
+development tooling of `apps/web`. The alerts themselves work, so the gap is
+not in noticing but in fixing.
+
+**Decision.** A transitive advisory is fixed by hand, in this order, and
+`apps/web/AGENTS.md` carries the procedure:
+
+1. **A fresh resolution of the lock file.** Most fixes lie within a range every
+   parent already declares, and pnpm leaves a transitive dependency where it is
+   for as long as it still satisfies that range — `pnpm update`, even with
+   `--depth Infinity`, and `pnpm audit --fix=update` all left them in place.
+   Deleting the lock file and `node_modules` and installing again, together
+   with the majors of D60, took 29 alerts to 4.
+2. **An advisory that a parent's range blocks, in code this project cannot
+   reach,** is dismissed on GitHub as a tolerable risk with that reasoning
+   written in the dismissal, and a backlog entry names the release that lifts
+   it.
+3. **Blocked and reachable:** an override scoped to that parent, with a comment
+   and a test of what the parent does with it.
+
+**Why not an override for everything.** `pnpm audit --fix=override` closes every
+alert in one command, and that is the problem with it: it forces a version
+outside the range a parent declared — here glob 11 to 14 under workbox-build —
+into a combination its maintainers never ran, and leaves an entry that nothing
+removes when the parent catches up. Where the vulnerable path cannot be reached,
+that trade buys a number on a dashboard at the price of a real risk.
+
+**Why not `pnpm audit` as a required check.** It would turn every pull request
+red the morning an advisory is published, whatever the change — including the
+one fixing it, until it is green — and it depends on a registry endpoint being
+up for a merge to happen. The alerts already say what is open; what was missing
+was the procedure, not the signal.
+
+**The first application.** The four alerts left after the fresh resolution are
+glob and minimatch under workbox-build, which declares `glob ^11.0.1`. workbox
+runs them at build time, on this repository's own files and its own patterns:
+nothing outside reaches them. They are dismissed as above.
